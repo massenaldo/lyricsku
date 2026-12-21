@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LyricsKu demo animation (mockup, dummy data)</title>
+<style>
+/* Tokens shared with the KlipMac / lyrics overlay mockup */
+:root {
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Nimbus Sans", "Liberation Sans", Arial, sans-serif;
+  --accent: #0A6E5D;
+  --ov-glass: rgba(18,19,22,.78);
+  --ov-edge: rgba(255,255,255,.10);
+  --ov-sung: #FFFFFF;
+  --ov-unsung: #A9ADB3;   /* 30px line, large text: 4.1:1 on worst-case glass */
+  --ov-prev: #B4B8BE;     /* 18px: 4.66:1 worst case */
+  --ov-next: #C9CCD1;     /* 18px: 5.77:1 worst case */
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #111; }
+body { font-family: var(--font); -webkit-font-smoothing: antialiased; }
+main { display: block; }
+h1.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+#stage { position: relative; width: 1440px; height: 900px; overflow: hidden; transform-origin: 0 0; color: #1d1d1f; }
+#stage * { cursor: default; }
+
+/* ---------- Spaces (desktops) ---------- */
+#spaces { position: absolute; left: 0; top: 0; width: 2880px; height: 900px; will-change: transform; }
+.space { position: absolute; top: 0; width: 1440px; height: 900px; overflow: hidden; }
+.space.s1 { left: 0; background: linear-gradient(160deg, #D9D3C4 0%, #C9C6B2 45%, #AEB49B 100%); }
+.space.s2 { left: 1440px; background: linear-gradient(200deg, #C3CCD6 0%, #9FAFBF 55%, #7F93A6 100%); }
+
+/* menu bar + dock stay fixed while desktops slide (as on macOS) */
+.mb { position: absolute; inset: 0 0 auto 0; height: 26px; display: flex; align-items: center; gap: 20px; padding: 0 14px; font-size: 13.5px; z-index: 5; background: rgba(246,245,240,.85); color: #1d1d1f; }
+.mb b { font-weight: 700; }
+.mb .sp { flex: 1; }
+.mb svg { display: block; }
+.dock { position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); height: 64px; padding: 7px 10px; display: flex; gap: 8px; border-radius: 18px; z-index: 4; background: rgba(255,255,255,.42); box-shadow: 0 0 0 1px rgba(0,0,0,.08); }
+.dock i { width: 50px; height: 50px; border-radius: 12px; display: block; }
+.dock i:nth-child(1) { background: #8AA0B6; } .dock i:nth-child(2) { background: #C9B37E; } .dock i:nth-child(3) { background: #7FA08A; }
+.dock i:nth-child(4) { background: #B98B7C; } .dock i:nth-child(5) { background: #9D93B3; } .dock i:nth-child(6) { background: #6F7C86; }
+
+.win { position: absolute; border-radius: 11px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.28), 0 0 0 1px rgba(0,0,0,.12); }
+.lights { display: flex; gap: 8px; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; display: block; background: #E0605A; }
+.lights i:nth-child(2) { background: #DDB041; } .lights i:nth-child(3) { background: #5DB75A; }
+
+/* Chrome window with a generic music player page */
+.browser { left: 108px; top: 48px; width: 1224px; height: 770px; background: #1B1C1F; }
+.tabs { height: 40px; background: #E6E6E3; display: flex; align-items: flex-end; padding: 0 10px; gap: 4px; }
+.tabs .lights { padding: 0 14px 14px 4px; align-self: center; }
+.tab { height: 32px; padding: 0 14px; display: flex; align-items: center; font-size: 12.5px; color: #4a4a4a; border-radius: 9px 9px 0 0; min-width: 230px; gap: 8px; }
+.tab.cur { background: #fff; color: #1d1d1f; }
+.tab .fav { width: 14px; height: 14px; border-radius: 50%; background: #3E6F68; }
+.tab .fav.sq { border-radius: 3px; background: #9BA79A; }
+.urlbar { height: 40px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border-bottom: 1px solid #E3E3E0; background: #fff; font-size: 13px; color: #444; }
+.urlbar .u { flex: 1; height: 28px; border-radius: 14px; background: #F1F1EF; color: #555; display: flex; align-items: center; padding: 0 14px; }
+.mp { position: relative; height: 690px; color: #ECECEE; padding: 22px 40px; }
+.mp .top { display: flex; align-items: center; gap: 24px; margin-bottom: 26px; }
+.mp .brand { font-size: 17px; font-weight: 650; color: #ECECEE; }
+.mp .search { width: 360px; height: 34px; border-radius: 8px; background: #2A2B2F; color: #A0A2A8; font-size: 13.5px; display: flex; align-items: center; padding: 0 12px; }
+.mp .grid { display: grid; grid-template-columns: 340px 1fr; gap: 48px; }
+.mp .cover { width: 340px; height: 340px; border-radius: 8px; background: radial-gradient(circle at 30% 70%, #6FB3A5 0 6%, transparent 6.5%), repeating-radial-gradient(circle at 30% 70%, rgba(255,255,255,.16) 0 2px, transparent 2px 26px), linear-gradient(160deg, #2F4F4B, #121C1C); }
+.mp h2 { font-size: 28px; line-height: 1.2; margin: 18px 0 4px; font-weight: 650; }
+.mp .art { font-size: 15px; color: #B3B5BB; }
+.mp .bar { margin-top: 18px; }
+.mp .track { height: 4px; border-radius: 2px; background: #3A3B40; position: relative; }
+.mp .track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: #ECECEE; }
+.mp .times { display: flex; justify-content: space-between; font-size: 12.5px; color: #B3B5BB; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.mp .ctl { display: flex; align-items: center; gap: 26px; margin-top: 10px; }
+.mp .play { width: 48px; height: 48px; border-radius: 50%; background: #ECECEE; display: flex; align-items: center; justify-content: center; }
+.mp h3 { font-size: 15px; font-weight: 620; margin: 0 0 10px; color: #B3B5BB; }
+.mp .row { display: grid; grid-template-columns: 44px 1fr auto; gap: 14px; align-items: center; height: 58px; padding: 0 12px; border-radius: 8px; font-size: 14.5px; }
+.mp .row.on { background: #2A2B2F; }
+.mp .row .sq { width: 44px; height: 44px; border-radius: 5px; }
+.mp .row b { display: block; font-weight: 600; }
+.mp .row span { color: #B3B5BB; font-size: 13px; }
+.mp .row .d { color: #B3B5BB; font-variant-numeric: tabular-nums; font-size: 13px; }
+
+/* Space 2: a light code editor */
+.editor { left: 150px; top: 56px; width: 1140px; height: 740px; background: #FBFBFA; }
+.editor .tb { height: 38px; background: #EDEDEA; display: flex; align-items: center; justify-content: center; font-size: 12.5px; color: #555; position: relative; border-bottom: 1px solid #DDD; }
+.editor .tb .lights { position: absolute; left: 14px; top: 13px; }
+.editor .body { display: grid; grid-template-columns: 230px 1fr; height: calc(100% - 38px); }
+.editor .side { background: #F1F1EE; border-right: 1px solid #E0E0DC; padding: 14px 12px; font-size: 13px; color: #3A3B3F; line-height: 2; }
+.editor .side .sel { background: #DCE7E4; border-radius: 4px; padding: 0 6px; margin: 0 -6px; }
+.editor pre { margin: 0; padding: 16px 22px; font: 14px/1.75 "DejaVu Sans Mono", "Liberation Mono", monospace; color: #2B2C30; }
+.editor .ln { color: #9A9BA0; display: inline-block; width: 32px; }
+.k { color: #8B3A8F; } .s { color: #2D6B2A; } .c { color: #6E7076; } .f { color: #1F5D99; }
+
+/* Full-screen video layer */
+#fs { position: absolute; inset: 0; z-index: 8; opacity: 0; background: #000; overflow: hidden; }
+.video { position: absolute; inset: 0; background: linear-gradient(180deg, #070B16 0%, #0C1428 36%, #1F2440 53%, #7A4A3A 64%, #E59A54 70%, #F6C27A 72%, #2A1E1A 73%, #120E0D 100%); }
+.video .glare { position: absolute; left: 700px; top: 520px; width: 820px; height: 260px; background: radial-gradient(ellipse at 50% 55%, #FFF6E2 0%, #F8D49A 22%, #E59A54 45%, rgba(229,154,84,0) 72%); }
+.video .moon { position: absolute; left: 1180px; top: 200px; width: 50px; height: 50px; border-radius: 50%; background: #F2EEDD; box-shadow: 0 0 40px rgba(242,238,221,.35); }
+.video .ridge { position: absolute; left: -40px; right: -40px; bottom: 240px; height: 180px; background: #1A1418; clip-path: polygon(0 70%, 8% 45%, 15% 60%, 26% 25%, 34% 52%, 45% 30%, 55% 62%, 64% 38%, 72% 58%, 82% 20%, 90% 50%, 100% 35%, 100% 100%, 0 100%); }
+.video .road { position: absolute; left: 0; right: 0; bottom: 0; height: 244px; background: linear-gradient(180deg, #17110F 0%, #0B0908 100%); }
+.video .lamps { position: absolute; left: 0; bottom: 230px; width: 4000px; height: 10px; }
+.video .lamps i { position: absolute; bottom: 0; width: 5px; height: 5px; border-radius: 50%; background: #FFD79A; box-shadow: 0 0 14px 5px rgba(255,200,120,.55); }
+.sub { position: absolute; left: 0; right: 0; bottom: 64px; text-align: center; font-size: 42px; line-height: 1.22; font-weight: 600; color: #fff; -webkit-text-stroke: 5px #000; paint-order: stroke fill; }
+
+/* ---------- LyricsKu overlay ---------- */
+#ov { position: absolute; left: 0; top: 0; z-index: 10; width: 0; height: 0; }
+#ovIn { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; }
+.pill { position: relative; background: var(--ov-glass); -webkit-backdrop-filter: blur(22px) saturate(1.15); backdrop-filter: blur(22px) saturate(1.15);
+  border-radius: 18px; box-shadow: 0 0 0 1px var(--ov-edge), 0 10px 32px rgba(0,0,0,.28); text-align: center; color: var(--ov-sung); padding: 13px 30px 15px; overflow: hidden; }
+.pill.hover { box-shadow: 0 0 0 1.5px rgba(255,255,255,.55), 0 10px 32px rgba(0,0,0,.28); }
+.pill .t { text-shadow: 0 1px 2px rgba(0,0,0,.35); white-space: nowrap; }
+.pill .prevw { overflow: hidden; }
+.pill .prev { font-size: 18px; line-height: 26px; color: var(--ov-prev); }
+.pill .cur { position: relative; display: inline-block; font-size: 30px; line-height: 38px; font-weight: 650; letter-spacing: -.01em; }
+.pill .cur .base { color: var(--ov-unsung); }
+.pill .cur .fill { position: absolute; inset: 0; color: var(--ov-sung); }
+.pill .nxt { font-size: 18px; line-height: 24px; color: var(--ov-next); margin-top: 4px; }
+.strip { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); white-space: nowrap; display: flex; align-items: center; gap: 2px; height: 36px; padding: 0 6px; border-radius: 10px; background: rgba(18,19,22,.9); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); box-shadow: 0 0 0 1px var(--ov-edge), 0 6px 18px rgba(0,0,0,.25); color: #F2F2F3; font-size: 13px; }
+.strip .b { height: 28px; min-width: 28px; padding: 0 7px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 6px; }
+.strip .b.hl { background: rgba(255,255,255,.16); }
+.strip .sep { width: 1px; height: 18px; background: rgba(255,255,255,.18); margin: 0 4px; }
+.strip .rng { width: 74px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.25); position: relative; margin: 0 6px; }
+.strip .rng i { position: absolute; left: 0; top: 0; bottom: 0; width: 60%; border-radius: 2px; background: #fff; }
+.strip .rng b { position: absolute; left: 60%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #fff; }
+.strip svg { display: block; }
+.mini { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 9px; height: 38px; padding: 0 17px; border-radius: 19px; font-size: 15px; color: #E6E7EA; white-space: nowrap; background: rgba(18,19,22,.8); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); box-shadow: 0 0 0 1px var(--ov-edge), 0 8px 24px rgba(0,0,0,.25); }
+.mini b { color: #fff; font-weight: 650; }
+
+/* fake pointer */
+#cur { position: absolute; left: 0; top: 0; z-index: 20; pointer-events: none; }
+#cur svg { position: absolute; left: 0; top: 0; }
+#ripple { position: absolute; z-index: 19; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; border: 3px solid rgba(255,255,255,.95); box-shadow: 0 0 0 2px rgba(0,0,0,.35); opacity: 0; }
+
+/* demo chrome: caption plate, time skip card, stamp (not part of the product) */
+#cap { position: absolute; z-index: 30; left: 50%; top: 34px; transform: translateX(-50%); background: #FFFFFF; color: #1F2023; border-radius: 14px; padding: 12px 28px 14px; box-shadow: 0 0 0 1px rgba(0,0,0,.12), 0 10px 30px rgba(0,0,0,.25); text-align: center; white-space: nowrap; }
+#cap .m { font-size: 40px; line-height: 1.15; font-weight: 700; letter-spacing: -.01em; }
+#cap .m .n { color: var(--accent); margin-right: 14px; font-weight: 700; }
+#cap .s { font-size: 27px; line-height: 1.3; color: #3A3C42; margin-top: 4px; }
+#skip { position: absolute; z-index: 31; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #FFFFFF; color: #1F2023; border-radius: 18px; padding: 26px 52px; text-align: center; box-shadow: 0 0 0 1px rgba(0,0,0,.12), 0 20px 60px rgba(0,0,0,.35); opacity: 0; }
+#skip .m { font-size: 64px; font-weight: 700; line-height: 1.1; display: flex; align-items: center; gap: 18px; }
+#skip .s { font-size: 24px; color: #4A4C52; margin-top: 6px; }
+.stamp { position: absolute; left: 14px; bottom: 12px; z-index: 32; font-size: 15px; font-weight: 700; background: #FBEFD9; color: #6E3E00; padding: 5px 10px; border-radius: 6px; box-shadow: 0 0 0 1px rgba(0,0,0,.15); }
+
+/* live playback controls (hidden while rendering frames) */
+#ctl { position: fixed; right: 12px; bottom: 12px; z-index: 99; display: flex; gap: 8px; }
+#ctl button { font: 600 14px var(--font); min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid #555; background: #222; color: #fff; cursor: pointer; }
+#ctl button:hover { background: #333; }
+#ctl button:focus-visible { outline: 2px solid #44C7AB; outline-offset: 2px; }
+.render #ctl { display: none; }
+</style>
+</head>
+<body>
+<main>
+<h1 class="sr">LyricsKu demo animation. Mockup with dummy data.</h1>
+<div id="stage" role="img" aria-label="Animated mockup of LyricsKu, a floating lyrics window for macOS, with an invented song and invented lyrics">
+  <div id="spaces">
+    <div class="space s1">
+      <div class="win browser">
+        <div class="tabs"><div class="lights"><i></i><i></i><i></i></div>
+          <div class="tab cur"><span class="fav"></span>Midnight Signal · music player</div>
+          <div class="tab"><span class="fav sq"></span>Winter beds: what I planted</div></div>
+        <div class="urlbar"><span>&larr; &rarr;</span><div class="u">music-player.example/play/midnight-signal</div></div>
+        <div class="mp">
+          <div class="top"><span class="brand">music player</span><div class="search">Search songs and artists</div></div>
+          <div class="grid">
+            <div>
+              <div class="cover"></div>
+              <h2>Midnight Signal</h2>
+              <div class="art">Dummy Artist</div>
+              <div class="bar"><div class="track"><i id="prog"></i></div><div class="times"><span id="pos">2:24</span><span>2:57</span></div></div>
+              <div class="ctl">
+                <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" fill="#ECECEE"><path d="M5 4h2v14H5zM19 4v14L8 11z"/></svg>
+                <span class="play" id="playbtn"></span>
+                <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" fill="#ECECEE"><path d="M15 4h2v14h-2zM3 4v14l11-7z"/></svg>
+              </div>
+            </div>
+            <div>
+              <h3>Up next</h3>
+              <div id="queue"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="space s2">
+      <div class="win editor">
+        <div class="tb"><div class="lights"><i></i><i></i><i></i></div>notes.md · Editor</div>
+        <div class="body">
+          <div class="side">project<br><span class="sel">notes.md</span><br>todo.md<br>ideas.md<br>budget.csv</div>
+<pre><span class="ln">1</span><span class="c"># Weekend notes (placeholder text)</span>
+<span class="ln">2</span>
+<span class="ln">3</span><span class="k">- [x]</span> Water the garlic bed
+<span class="ln">4</span><span class="k">- [ ]</span> Fix the gate latch
+<span class="ln">5</span><span class="k">- [ ]</span> Order seed potatoes
+<span class="ln">6</span>
+<span class="ln">7</span><span class="c">## Shopping</span>
+<span class="ln">8</span><span class="s">straw</span>, <span class="s">twine</span>, <span class="s">two clay pots</span>
+<span class="ln">9</span>
+<span class="ln">10</span><span class="c">## Ideas</span>
+<span class="ln">11</span>Move the bean poles to the <span class="f">east fence</span>
+<span class="ln">12</span>Try a second bed of leeks in March
+<span class="ln">13</span>
+<span class="ln">14</span><span class="c">## Questions</span>
+<span class="ln">15</span>Does the covered bed need more light?
+<span class="ln">16</span>When is the last frost here?</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="mb"><b id="appname">Chrome</b><span>File</span><span>Edit</span><span>View</span><span>Window</span><span>Help</span><span class="sp"></span>
+    <span id="mbicon"></span><span id="wifi"></span><span id="batt"></span><span id="clock">Mon 21 Dec&nbsp; 9:41 PM</span></div>
+  <div class="dock" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+  <div id="fs"><div class="video"><div class="moon"></div><div class="glare"></div><div class="ridge"></div><div class="road"></div><div class="lamps" id="lamps"></div></div><div class="sub" id="subt"></div></div>
+
+  <div id="ov"><div id="ovIn">
+    <div class="pill" id="pill">
+      <div class="strip" id="strip"></div>
+      <div class="prevw" id="prevw"><div class="t prev" id="prev"></div></div>
+      <div class="t cur" id="curl"><span class="base" id="cb"></span><span class="fill" id="cf" aria-hidden="true"></span></div>
+      <div class="t nxt" id="nxt"></div>
+    </div>
+  </div>
+  <div class="mini" id="mini"></div>
+  </div>
+
+  <div id="ripple"></div>
+  <div id="cur"></div>
+  <div id="cap"><div class="m"><span class="n" id="capn"></span><span id="capm"></span></div><div class="s" id="caps"></div></div>
+  <div id="skip"><div class="m"><svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true" fill="none" stroke="#0A6E5D" stroke-width="4" stroke-linecap="round"><circle cx="28" cy="28" r="23"/><path d="M28 14v14l9 6"/></svg>10 s later</div><div class="s">Time skipped in this demo</div></div>
+  <span class="stamp">Mockup · dummy data</span>
+</div>
+</main>
+<div id="ctl"><button type="button" id="pp">Pause</button><button type="button" id="rs">Restart</button></div>
+
+<script>
+// ---------- Dummy data: invented song, invented lyrics ----------
+const LYR = [
+  "Static on the radio, porch light burning low",
+  "I keep the window open for a signal I don't know",
+  "Midnight, you're a frequency I almost understand",
+  "Tuning every heartbeat with the dial in my hand",
+  "Say it once, say it slow",
+  "I'll be listening below",
+  "Every tower on the hill is blinking out of time",
+  "Every song that I forgot is coming back as mine",
+  "Hold the line, hold the line",
+  "Till the morning finds the sign",
+  "Static on the radio, fading with the night",
+  "I turn the dial down slow and let the quiet in"
+];
+const DUR = [3.2, 3.4, 3.4, 3.2, 2.2, 2.4, 3.0, 3.2, 2.0, 2.4, 3.0, 3.4];
+const START = []; { let s = -1.0; for (const d of DUR) { START.push(s); s += d; } }
+const SONG_END = 33.0, TOTAL = 39.0;
+const QUEUE = [["Midnight Signal","Playing","2:57","#3E6F68"],["Porch Light","Dummy Artist","3:12","#7B6A4A"],["Low Tide Radio","Dummy Artist","4:05","#4A5F7B"],["Paper Satellites","Dummy Artist","2:48","#6B4A63"],["Slow Frequency","Dummy Artist","3:31","#55704A"],["Northbound","Dummy Artist","3:02","#705A4A"]];
+
+const ICON = {
+  grip: `<svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true" fill="#C9CCD1"><circle cx="2.5" cy="3" r="1.5"/><circle cx="7.5" cy="3" r="1.5"/><circle cx="2.5" cy="8" r="1.5"/><circle cx="7.5" cy="8" r="1.5"/><circle cx="2.5" cy="13" r="1.5"/><circle cx="7.5" cy="13" r="1.5"/></svg>`,
+  lockOpen: `<svg width="15" height="16" viewBox="0 0 15 16" aria-hidden="true" fill="none" stroke="#F2F2F3" stroke-width="1.6"><rect x="1.5" y="7" width="12" height="8" rx="2"/><path d="M4.5 7V4.6a3 3 0 0 1 5.8-1.1"/></svg>`,
+  close: `<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" stroke="#F2F2F3" stroke-width="1.7" stroke-linecap="round"><path d="M2 2l8 8M10 2l-8 8"/></svg>`,
+  sun: `<svg width="15" height="15" viewBox="0 0 15 15" aria-hidden="true" fill="none" stroke="#C9CCD1" stroke-width="1.5"><circle cx="7.5" cy="7.5" r="5.5"/><path d="M7.5 2v11"/><path d="M7.5 2a5.5 5.5 0 0 1 0 11z" fill="#C9CCD1"/></svg>`,
+  stack: c => `<svg width="18" height="14" viewBox="0 0 18 14" aria-hidden="true"><rect x="4" y="0.5" width="10" height="2.4" rx="1.2" fill="${c}" opacity=".6"/><rect x="0.5" y="5.8" width="17" height="2.6" rx="1.3" fill="${c}"/><rect x="4" y="11.1" width="10" height="2.4" rx="1.2" fill="${c}" opacity=".6"/></svg>`,
+  wifi: `<svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true" fill="none" stroke="#1d1d1f" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 4.2a9.5 9.5 0 0 1 13 0M4 7a6 6 0 0 1 8 0"/><circle cx="8" cy="10" r="1.2" fill="#1d1d1f" stroke="none"/></svg>`,
+  batt: `<svg width="24" height="12" viewBox="0 0 24 12" aria-hidden="true"><rect x="0.8" y="0.8" width="20" height="10.4" rx="3" fill="none" stroke="#1d1d1f" stroke-opacity=".55" stroke-width="1.2"/><rect x="2.6" y="2.6" width="13" height="6.8" rx="1.6" fill="#1d1d1f"/><rect x="22" y="4" width="1.6" height="4" rx=".8" fill="#1d1d1f" fill-opacity=".55"/></svg>`,
+  pause: `<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="#1B1C1F"><rect x="3.5" y="2.5" width="4" height="13" rx="1"/><rect x="10.5" y="2.5" width="4" height="13" rx="1"/></svg>`,
+  play: `<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="#1B1C1F"><path d="M5 2.5v13l11-6.5z"/></svg>`,
+  arrow: `<svg width="30" height="40" viewBox="0 0 15 20" aria-hidden="true"><path d="M1 1v15.5l3.8-3.6 2.6 6 2.6-1.1-2.6-5.9h5.3z" fill="#000" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg>`,
+  move: `<svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true" style="transform:translate(-17px,-17px)"><path d="M12 1.5l3.2 3.4h-2.2v6.1h6.1V8.8l3.4 3.2-3.4 3.2v-2.2H13v6.1h2.2L12 22.5l-3.2-3.4H11V13H4.9v2.2L1.5 12l3.4-3.2V11H11V4.9H8.8z" fill="#000" stroke="#fff" stroke-width="1.1" stroke-linejoin="round"/></svg>`
+};
+
+const $ = id => document.getElementById(id);
+$("mbicon").innerHTML = ICON.stack("#1d1d1f"); $("wifi").innerHTML = ICON.wifi; $("batt").innerHTML = ICON.batt;
+$("queue").innerHTML = QUEUE.map((q, i) => `<div class="row${i === 0 ? " on" : ""}"><span class="sq" style="background:${q[3]}"></span><div><b>${q[0]}</b><span${i === 0 ? ' id="qstate"' : ""}>${q[1]}</span></div><span class="d">${q[2]}</span></div>`).join("");
+$("strip").innerHTML = `<span class="b hl" id="grip">${ICON.grip}<span>Drag</span></span><span class="sep"></span><span class="b">${ICON.lockOpen}</span><span class="sep"></span><span class="b"><b>A&minus;</b></span><span class="b"><b>A+</b></span><span class="sep"></span><span class="b">${ICON.sun}</span><span class="rng"><i></i><b></b></span><span class="sep"></span><span class="b">${ICON.close}</span>`;
+$("mini").innerHTML = `${ICON.stack("#C9CCD1")}<span><b>LyricsKu</b> · Nothing playing</span>`;
+$("lamps").innerHTML = Array.from({length: 40}, (_, i) => `<i style="left:${i * 100}px"></i>`).join("");
+
+// ---------- helpers ----------
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const ease = x => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const ramp = (t, a, b) => ease((t - a) / (b - a));           // 0 -> 1 between a and b
+const win = (t, a, b, c, d) => Math.min(ramp(t, a, b), 1 - ramp(t, c, d)); // in a..b, out c..d
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+// measure text widths once (fonts are local, deterministic)
+const meas = document.createElement("canvas").getContext("2d");
+const fam = getComputedStyle(document.body).fontFamily;
+const W = (txt, px, wt) => { meas.font = `${wt} ${px}px ${fam}`; return meas.measureText(txt).width; };
+const WC = LYR.map(l => W(l, 30, 650) * 0.99), WS = LYR.map(l => W(l, 18, 400));
+
+// ---------- timeline ----------
+const DEF = { x: 720, y: 800 };          // default spot: bottom centre, 100 px above screen bottom
+const UP = { x: 720, y: 690 };           // option B: lifted above the subtitles
+const DRAGTO = { x: 1000, y: 312 };      // where the pointer drags it (top right)
+const T = { hoverIn: 8.45, gripAt: 9.6, down: 9.85, dragEnd: 11.5, up: 11.6, leave: 12.5,
+  swipeA: 16.7, swipeB: 17.9, fsA: 21.6, fsB: 22.0, liftA: 26.9, liftB: 27.6, fsOutA: 31.8, fsOutB: 32.2,
+  miniA: 33.1, miniB: 33.45, skipA: 34.7, skipB: 36.2, hideA: 36.6, hideB: 37.4 };
+const CAPS = [
+  [0,    "1 of 5", "Song playing in Chrome",         "The line fills in as it is sung. Next line below."],
+  [7.0,  "2 of 5", "Point at the lyrics",            "It grows to 3 lines and shows the controls."],
+  [9.5,  "2 of 5", "Point at the lyrics",            "Drag the handle to move it anywhere."],
+  [12.3, "2 of 5", "Point at the lyrics",            "Move away and it goes back to 2 lines."],
+  [15.6, "3 of 5", "Switch to another desktop",      "LyricsKu stays on top, on every desktop."],
+  [21.6, "4 of 5", "Full-screen video: option A",    "Stays at its usual spot. Covers the subtitles."],
+  [26.3, "4 of 5", "Full-screen video: option B",    "Moves up above the subtitles on its own."],
+  [31.8, "5 of 5", "Song ends",                      "A small note says nothing is playing."],
+  [36.3, "5 of 5", "Song ends",                      "After 10 s the note fades away."]
+];
+const SUBS = [[22.0, 25.4, "Keep the engine running.<br>We leave when the lights go out."], [25.8, 29.6, "Wait for the signal,<br>then we cross together."], [30.0, 32.4, "There. Now go."]];
+// pointer path: [time, x, y]
+const PATH = [[0, 420, 560], [3.5, 420, 560], [4.6, 560, 610], [7.3, 560, 610], [8.35, 760, 790]];
+let GRIP = { dx: 0, dy: 0 };             // grip centre relative to the overlay anchor, measured at init
+
+function pointer(t) {
+  const pts = PATH.concat([[T.gripAt, DEF.x + GRIP.dx, DEF.y + GRIP.dy], [T.down, DEF.x + GRIP.dx, DEF.y + GRIP.dy],
+    [T.dragEnd, DRAGTO.x + GRIP.dx, DRAGTO.y + GRIP.dy], [T.leave - 0.15, DRAGTO.x + GRIP.dx, DRAGTO.y + GRIP.dy], [T.leave + 0.5, 1150, 700], [99, 1150, 700]]);
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [a, x1, y1] = pts[i], [b, x2, y2] = pts[i + 1];
+    if (t <= b) { const k = ease((t - a) / (b - a || 1)); return { x: x1 + (x2 - x1) * k, y: y1 + (y2 - y1) * k }; }
+  }
+  return { x: 1150, y: 700 };
+}
+
+function anchor(t) {
+  if (t < T.down) return DEF;
+  if (t < T.dragEnd) { const p = pointer(t); return { x: p.x - GRIP.dx, y: p.y - GRIP.dy }; }
+  if (t < T.fsA) return DRAGTO;
+  if (t < T.fsOutB) { const k = ramp(t, T.liftA, T.liftB); return { x: DEF.x, y: DEF.y + (UP.y - DEF.y) * k }; }
+  return DEF;
+}
+
+function lineAt(t) { let i = 0; for (let j = 0; j < START.length; j++) if (t >= START[j]) i = j; return i; }
+
+function setT(t) {
+  // caption
+  let c = CAPS[0]; for (const k of CAPS) if (t >= k[0]) c = k;
+  $("capn").textContent = c[1]; $("capm").textContent = c[2]; $("caps").textContent = c[3];
+  const sinceCap = t - c[0]; $("cap").style.opacity = c[0] === 0 ? 1 : (0.35 + 0.65 * clamp(sinceCap / 0.25));
+
+  // song progress
+  const songPos = Math.min(144 + t, 177);
+  $("pos").textContent = mmss(songPos); $("prog").style.width = (songPos / 177 * 100) + "%";
+  const ended = t >= SONG_END;
+  $("playbtn").innerHTML = ended ? ICON.play : ICON.pause; $("qstate").textContent = ended ? "Ended" : "Playing";
+
+  // desktops: swipe Space 1 -> Space 2, back to Space 1 for the last scene (hidden behind full screen)
+  const sw = t < T.fsA + 2 ? ramp(t, T.swipeA, T.swipeB) : 0;
+  $("spaces").style.transform = `translateX(${-1440 * sw}px)`;
+  $("appname").textContent = sw > 0.5 ? "Editor" : "Chrome";
+  $("clock").innerHTML = t >= (T.skipA + T.skipB) / 2 ? "Mon 21 Dec&nbsp; 9:42 PM" : "Mon 21 Dec&nbsp; 9:41 PM";
+
+  // full-screen video
+  const fsO = win(t, T.fsA, T.fsB, T.fsOutA, T.fsOutB);
+  $("fs").style.opacity = fsO;
+  $("lamps").style.transform = `translateX(${-((t * 260) % 100) - 200}px)`;
+  let st = ""; for (const s of SUBS) if (t >= s[0] && t < s[1]) st = s[2];
+  $("subt").innerHTML = st;
+
+  // lyrics
+  const i = lineAt(t), since = t - START[i], k = clamp(since / 0.25);
+  const songOver = t >= START[LYR.length - 1] + DUR[LYR.length - 1];
+  const fillP = songOver ? 100 : clamp(since / (DUR[i] - 0.3)) * 100;
+  $("cb").textContent = LYR[i]; $("cf").textContent = LYR[i];
+  $("cf").style.clipPath = `inset(0 ${100 - fillP}% 0 0)`;
+  $("curl").style.transform = `translateY(${(1 - k) * 10}px)`; $("curl").style.opacity = 0.35 + 0.65 * k;
+  $("nxt").textContent = LYR[i + 1] || " "; $("nxt").style.opacity = (LYR[i + 1] ? 1 : 0) * k;
+  $("prev").textContent = LYR[i - 1] || " ";
+
+  // hover expansion (only in scene 2)
+  const e = win(t, T.hoverIn, T.hoverIn + 0.35, T.leave, T.leave + 0.35);
+  $("prevw").style.height = (e * 30) + "px"; $("prevw").style.opacity = e;
+  $("strip").style.opacity = e; $("strip").style.transform = `translateX(-50%) translateY(${(1 - e) * 6}px)`;
+  $("pill").classList.toggle("hover", e > 0.5);
+  $("pill").style.overflow = e > 0 ? "visible" : "hidden";
+
+  // width follows the content, eased across line changes
+  const target = j => Math.max(WC[j], WS[j + 1] || 0, (WS[j - 1] || 0) * e) + 60;
+  const w0 = i > 0 ? target(i - 1) : target(i), w1 = target(i);
+  $("pill").style.width = (w0 + (w1 - w0) * k) + "px";
+
+  // position + visibility
+  const a = anchor(t);
+  const jump = t >= T.fsA && t < T.fsB + 0.01 ? 1 - Math.abs((t - T.fsA) / (T.fsB - T.fsA) * 2 - 1) : 0; // dip while the spot resets
+  const jump2 = t >= T.fsOutA && t < T.fsOutB ? 1 - Math.abs((t - T.fsOutA) / (T.fsOutB - T.fsOutA) * 2 - 1) : 0;
+  $("ovIn").style.left = a.x + "px"; $("ovIn").style.top = a.y + "px";
+  $("ovIn").style.transform = `translate(-50%, -100%)`;
+  const toMini = ramp(t, T.miniA, T.miniB);
+  $("ovIn").style.opacity = (1 - Math.max(jump, jump2)) * (1 - toMini);
+  $("mini").style.left = DEF.x + "px"; $("mini").style.top = (DEF.y - 38) + "px"; $("mini").style.bottom = "auto";
+  $("mini").style.opacity = toMini * (1 - ramp(t, T.hideA, T.hideB));
+
+  // pointer
+  const p = pointer(t), dragging = t >= T.down && t < T.up;
+  const hidden = t >= T.fsA && t < T.fsOutB + 0.3;
+  $("cur").style.transform = `translate(${p.x}px, ${p.y}px)`;
+  $("cur").innerHTML = dragging ? ICON.move : ICON.arrow;
+  $("cur").style.opacity = hidden ? 0 : 1;
+  const rp = clamp((t - T.down) / 0.45);
+  $("ripple").style.left = p.x + "px"; $("ripple").style.top = p.y + "px";
+  $("ripple").style.opacity = t >= T.down && rp < 1 ? (1 - rp) : 0;
+  $("ripple").style.transform = `scale(${0.6 + rp * 0.9})`;
+
+  // time skip card
+  $("skip").style.opacity = win(t, T.skipA, T.skipA + 0.3, T.skipB - 0.3, T.skipB);
+}
+
+// measure grip offset from the overlay anchor with the strip fully shown
+function measureGrip() {
+  setT(T.hoverIn + 1);
+  const g = $("grip").getBoundingClientRect(), s = $("stage").getBoundingClientRect(), sc = s.width / 1440;
+  GRIP = { dx: ((g.left + g.width * 0.32) - s.left) / sc - DEF.x, dy: ((g.top + g.height / 2) - s.top) / sc - DEF.y };
+}
+
+window.setT = setT; window.TOTAL = TOTAL;
+measureGrip(); setT(0);
+window.__ready = true;
+
+// live playback when opened in a browser (not while rendering)
+if (!/render/.test(location.search)) {
+  const fit = () => { const k = Math.min(innerWidth / 1440, innerHeight / 900); $("stage").style.transform = `scale(${k})`; document.body.style.height = (900 * k) + "px"; document.body.style.overflow = "hidden"; };
+  addEventListener("resize", fit); fit();
+  let t = 0, last = performance.now(), playing = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  $("pp").textContent = playing ? "Pause" : "Play";
+  $("pp").onclick = () => { playing = !playing; $("pp").textContent = playing ? "Pause" : "Play"; last = performance.now(); };
+  $("rs").onclick = () => { t = 0; setT(0); };
+  const loop = now => { if (playing) { t = (t + (now - last) / 1000) % TOTAL; setT(t); } last = now; requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+} else { document.body.classList.add("render"); }
+</script>
+</body>
+</html>

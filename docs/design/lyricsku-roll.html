@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LyricsKu line roll: two variants (mockup, dummy data)</title>
+<style>
+/* Tokens shared with lyricsku-demo.html */
+:root {
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Nimbus Sans", "Liberation Sans", Arial, sans-serif;
+  --accent: #0A6E5D;
+  --ov-glass: rgba(18,19,22,.78);
+  --ov-edge: rgba(255,255,255,.10);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #111; }
+body { font-family: var(--font); -webkit-font-smoothing: antialiased; }
+h1.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+#stage { position: relative; width: 810px; height: 810px; overflow: hidden; transform-origin: 0 0; background: #1B1C1F; color: #ECECEE; }
+
+/* dark music-player scene (same page as the main demo, cropped closer) */
+.mp { position: absolute; inset: 0; }
+.mp .top { position: absolute; left: 36px; right: 36px; top: 160px; display: flex; align-items: center; gap: 22px; }
+.mp .brand { font-size: 17px; font-weight: 650; }
+.mp .search { flex: 1; max-width: 340px; height: 34px; border-radius: 8px; background: #2A2B2F; color: #A0A2A8; font-size: 13.5px; display: flex; align-items: center; padding: 0 12px; }
+.mp .cover { position: absolute; left: 36px; top: 222px; width: 330px; height: 330px; border-radius: 8px; background: radial-gradient(circle at 30% 70%, #6FB3A5 0 6%, transparent 6.5%), repeating-radial-gradient(circle at 30% 70%, rgba(255,255,255,.16) 0 2px, transparent 2px 26px), linear-gradient(160deg, #2F4F4B, #121C1C); }
+.mp .meta { position: absolute; left: 36px; top: 574px; width: 330px; }
+.mp h2 { font-size: 26px; line-height: 1.2; margin: 0 0 4px; font-weight: 650; }
+.mp .art { font-size: 15px; color: #B3B5BB; }
+.mp .track { margin-top: 16px; height: 4px; border-radius: 2px; background: #3A3B40; position: relative; }
+.mp .track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: #ECECEE; }
+.mp .times { display: flex; justify-content: space-between; font-size: 12.5px; color: #B3B5BB; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.mp .q { position: absolute; left: 396px; right: 30px; top: 222px; }
+.mp h3 { font-size: 15px; font-weight: 620; margin: 0 0 10px; color: #B3B5BB; }
+.mp .row { display: grid; grid-template-columns: 44px 1fr auto; gap: 14px; align-items: center; height: 64px; padding: 0 12px; border-radius: 8px; font-size: 14.5px; }
+.mp .row.on { background: #2A2B2F; }
+.mp .row .sq { width: 44px; height: 44px; border-radius: 5px; }
+.mp .row b { display: block; font-weight: 600; }
+.mp .row span { color: #B3B5BB; font-size: 13px; }
+.mp .row .d { color: #B3B5BB; font-variant-numeric: tabular-nums; font-size: 13px; }
+
+/* ---------- LyricsKu pill with a masked reel ---------- */
+#ovIn { position: absolute; left: 405px; top: 530px; transform: translate(-50%, -100%); }
+.pill { position: relative; background: var(--ov-glass); -webkit-backdrop-filter: blur(22px) saturate(1.15); backdrop-filter: blur(22px) saturate(1.15);
+  border-radius: 18px; box-shadow: 0 0 0 1px var(--ov-edge), 0 10px 32px rgba(0,0,0,.28); }
+.pill.hover { box-shadow: 0 0 0 1.5px rgba(255,255,255,.55), 0 10px 32px rgba(0,0,0,.28); }
+/* the window: clips the reel to the glass and fades the top/bottom 10 px so lines never hard-cut */
+.vp { position: absolute; inset: 0; border-radius: 18px; overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%);
+          mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%); }
+.reel { position: absolute; inset: 0; }
+.ln { position: absolute; left: 50%; top: 0; height: 38px; white-space: nowrap; font-size: 30px; line-height: 38px; letter-spacing: -.01em; transform-origin: 50% 50%; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+.ln > span { position: absolute; left: 0; top: 0; }
+.ln .sz { position: static; visibility: hidden; font-weight: 650; }  /* sizes the row */
+.ln .rg { font-weight: 400; left: 50%; transform: translateX(-50%); }
+.ln .bd { font-weight: 650; }
+.ln .fl { font-weight: 650; color: #fff; }
+
+.strip { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); white-space: nowrap; display: flex; align-items: center; gap: 2px; height: 36px; padding: 0 6px; border-radius: 10px; background: rgba(18,19,22,.9); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); box-shadow: 0 0 0 1px var(--ov-edge), 0 6px 18px rgba(0,0,0,.25); color: #F2F2F3; font-size: 13px; }
+.strip .b { height: 28px; min-width: 28px; padding: 0 7px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 6px; }
+.strip .b.hl { background: rgba(255,255,255,.16); }
+.strip .sep { width: 1px; height: 18px; background: rgba(255,255,255,.18); margin: 0 4px; }
+.strip .rng { width: 74px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.25); position: relative; margin: 0 6px; }
+.strip .rng i { position: absolute; left: 0; top: 0; bottom: 0; width: 60%; border-radius: 2px; background: #fff; }
+.strip .rng b { position: absolute; left: 60%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #fff; }
+.strip svg { display: block; }
+
+#cur { position: absolute; left: 0; top: 0; z-index: 20; pointer-events: none; }
+
+/* demo chrome (not part of the product) */
+#cap { position: absolute; z-index: 30; left: 50%; top: 22px; transform: translateX(-50%); background: #FFFFFF; color: #1F2023; border-radius: 14px; padding: 11px 26px 13px; box-shadow: 0 0 0 1px rgba(0,0,0,.12), 0 10px 30px rgba(0,0,0,.25); text-align: center; white-space: nowrap; }
+#cap .m { font-size: 34px; line-height: 1.15; font-weight: 700; letter-spacing: -.01em; }
+#cap .m .n { color: var(--accent); }
+#cap .s { font-size: 21px; line-height: 1.3; color: #3A3C42; margin-top: 3px; }
+#plot { position: absolute; z-index: 25; left: 50%; top: 546px; transform: translateX(-50%); width: 470px; background: #FFFFFF; color: #1F2023; border-radius: 14px; padding: 12px 18px 12px; box-shadow: 0 0 0 1px rgba(0,0,0,.12), 0 10px 30px rgba(0,0,0,.3); opacity: 0; }
+#plot .hd { display: flex; justify-content: space-between; align-items: baseline; font-size: 17px; font-weight: 650; }
+#plot .hd span { font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 700; }
+#plot svg { display: block; margin-top: 6px; }
+#plot text { font: 13px var(--font); fill: #4A4C52; }
+.stamp { position: absolute; left: 12px; bottom: 12px; z-index: 32; font-size: 15px; font-weight: 700; background: #FBEFD9; color: #6E3E00; padding: 5px 10px; border-radius: 6px; box-shadow: 0 0 0 1px rgba(0,0,0,.15); }
+
+#ctl { position: fixed; right: 12px; bottom: 12px; z-index: 99; display: flex; gap: 8px; }
+#ctl button { font: 600 14px var(--font); min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid #555; background: #222; color: #fff; cursor: pointer; }
+#ctl button:hover { background: #333; }
+#ctl button:focus-visible { outline: 2px solid #44C7AB; outline-offset: 2px; }
+.render #ctl { display: none; }
+</style>
+</head>
+<body>
+<h1 class="sr">LyricsKu line roll, two variants. Mockup with dummy data.</h1>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="vb" x="-5%" y="-40%" width="110%" height="180%"><feGaussianBlur id="vbg" stdDeviation="0 0"/></filter></svg>
+<div id="stage" role="img" aria-label="Animated comparison of two ways the LyricsKu lyrics pill can roll from one line to the next, using an invented song">
+  <div class="mp">
+    <div class="top"><span class="brand">music player</span><div class="search">Search songs and artists</div></div>
+    <div class="cover"></div>
+    <div class="meta"><h2>Midnight Signal</h2><div class="art">Dummy Artist</div>
+      <div class="track"><i id="prog"></i></div><div class="times"><span id="pos">2:24</span><span>2:57</span></div></div>
+    <div class="q"><h3>Up next</h3><div id="queue"></div></div>
+  </div>
+
+  <div id="ovIn">
+    <div class="pill" id="pill">
+      <div class="strip" id="strip"></div>
+      <div class="vp"><div class="reel" id="reel"></div></div>
+    </div>
+  </div>
+
+  <div id="cur"></div>
+  <div id="cap"><div class="m"><span class="n" id="capn"></span><span id="capm"></span></div><div class="s" id="caps"></div></div>
+  <div id="plot"><div class="hd">Incoming line, travel over time<span id="ms">0 ms</span></div>
+    <svg width="434" height="150" viewBox="0 0 434 150" aria-hidden="true">
+      <line x1="40" y1="122" x2="424" y2="122" stroke="#C8CACE"/>
+      <line x1="40" y1="34" x2="424" y2="34" stroke="#8C8F96" stroke-dasharray="4 4"/>
+      <text x="34" y="38" text-anchor="end">100%</text><text x="34" y="126" text-anchor="end">0</text>
+      <text x="40" y="143">0 ms</text><text x="424" y="143" text-anchor="end">450 ms</text>
+      <path id="curve" fill="none" stroke="#1F2023" stroke-width="2.5" stroke-linejoin="round"/>
+      <text id="osl" text-anchor="middle" style="font-weight:700;fill:#0A6E5D">+6 px</text>
+      <text id="usl" text-anchor="middle" style="fill:#0A6E5D">&minus;1 px</text>
+      <circle id="dot" r="6.5" fill="#0A6E5D" stroke="#fff" stroke-width="2"/>
+    </svg></div>
+  <span class="stamp">Mockup · dummy data</span>
+</div>
+<div id="ctl"><button type="button" id="pp">Pause</button><button type="button" id="rs">Restart</button></div>
+
+<script>
+// ---------- Dummy data: same invented song as lyricsku-demo.html ----------
+const LYR = [
+  "Static on the radio, porch light burning low",
+  "I keep the window open for a signal I don't know",
+  "Midnight, you're a frequency I almost understand",
+  "Tuning every heartbeat with the dial in my hand",
+  "Say it once, say it slow",
+  "I'll be listening below",
+  "Every tower on the hill is blinking out of time",
+  "Every song that I forgot is coming back as mine",
+  "Hold the line, hold the line",
+  "Till the morning finds the sign",
+  "Static on the radio, fading with the night",
+  "I turn the dial down slow and let the quiet in"
+];
+const QUEUE = [["Midnight Signal","Playing","2:57","#3E6F68"],["Porch Light","Dummy Artist","3:12","#7B6A4A"],["Low Tide Radio","Dummy Artist","4:05","#4A5F7B"],["Paper Satellites","Dummy Artist","2:48","#6B4A63"],["Slow Frequency","Dummy Artist","3:31","#55704A"],["Northbound","Dummy Artist","3:02","#705A4A"]];
+const ICON = {
+  grip: `<svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true" fill="#C9CCD1"><circle cx="2.5" cy="3" r="1.5"/><circle cx="7.5" cy="3" r="1.5"/><circle cx="2.5" cy="8" r="1.5"/><circle cx="7.5" cy="8" r="1.5"/><circle cx="2.5" cy="13" r="1.5"/><circle cx="7.5" cy="13" r="1.5"/></svg>`,
+  lockOpen: `<svg width="15" height="16" viewBox="0 0 15 16" aria-hidden="true" fill="none" stroke="#F2F2F3" stroke-width="1.6"><rect x="1.5" y="7" width="12" height="8" rx="2"/><path d="M4.5 7V4.6a3 3 0 0 1 5.8-1.1"/></svg>`,
+  close: `<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" stroke="#F2F2F3" stroke-width="1.7" stroke-linecap="round"><path d="M2 2l8 8M10 2l-8 8"/></svg>`,
+  sun: `<svg width="15" height="15" viewBox="0 0 15 15" aria-hidden="true" fill="none" stroke="#C9CCD1" stroke-width="1.5"><circle cx="7.5" cy="7.5" r="5.5"/><path d="M7.5 2v11"/><path d="M7.5 2a5.5 5.5 0 0 1 0 11z" fill="#C9CCD1"/></svg>`,
+  arrow: `<svg width="30" height="40" viewBox="0 0 15 20" aria-hidden="true"><path d="M1 1v15.5l3.8-3.6 2.6 6 2.6-1.1-2.6-5.9h5.3z" fill="#000" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg>`
+};
+const $ = id => document.getElementById(id);
+$("queue").innerHTML = QUEUE.map((q, i) => `<div class="row${i === 0 ? " on" : ""}"><span class="sq" style="background:${q[3]}"></span><div><b>${q[0]}</b><span>${q[1]}</span></div><span class="d">${q[2]}</span></div>`).join("");
+$("strip").innerHTML = `<span class="b hl">${ICON.grip}<span>Drag</span></span><span class="sep"></span><span class="b">${ICON.lockOpen}</span><span class="sep"></span><span class="b"><b>A&minus;</b></span><span class="b"><b>A+</b></span><span class="sep"></span><span class="b">${ICON.sun}</span><span class="rng"><i></i><b></b></span><span class="sep"></span><span class="b">${ICON.close}</span>`;
+$("cur").innerHTML = ICON.arrow;
+
+// one reel row per lyric line: hidden sizer, regular layer, bold layer, karaoke fill
+$("reel").innerHTML = LYR.map((l, i) => `<div class="ln" id="r${i}"><span class="sz">${l}</span><span class="rg">${l}</span><span class="bd">${l}</span><span class="fl" aria-hidden="true">${l}</span></div>`).join("");
+const ROWS = LYR.map((_, i) => { const r = $("r" + i); return { r, rg: r.querySelector(".rg"), bd: r.querySelector(".bd"), fl: r.querySelector(".fl") }; });
+
+// ---------- helpers ----------
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+const ease = x => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const ramp = (t, a, b) => ease((t - a) / (b - a));
+const win = (t, a, b, c, d) => Math.min(ramp(t, a, b), 1 - ramp(t, c, d));
+const mix = (c1, c2, k) => `rgb(${c1.map((v, i) => Math.round(lerp(v, c2[i], clamp(k)))).join(",")})`;
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+// cubic-bezier solver (for Variant 1 easing, exactly as CSS would run it)
+function bezier(x1, y1, x2, y2) {
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx, cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  const X = s => ((ax * s + bx) * s + cx) * s, Y = s => ((ay * s + by) * s + cy) * s, dX = s => (3 * ax * s + 2 * bx) * s + cx;
+  return x => { x = clamp(x); let s = x; for (let i = 0; i < 8; i++) { const d = dX(s); if (Math.abs(d) < 1e-6) break; s -= (X(s) - x) / d; } return Y(clamp(s)); };
+}
+const SOFT = bezier(0.22, 1, 0.36, 1);            // Variant 1: ease-out, no overshoot
+// Variant 2: damped spring, zeta 0.49, settles inside 450 ms. Overshoot ~17% of a slot (35 px) = 6 px, then ~1 px back.
+const ZETA = 0.49, OMEGA = 9.4, OMD = OMEGA * Math.sqrt(1 - ZETA * ZETA);
+const SPRING = p => p >= 1 ? 1 : p <= 0 ? 0 : 1 - Math.exp(-ZETA * OMEGA * p) * (Math.cos(OMD * p) + (ZETA * OMEGA / OMD) * Math.sin(OMD * p));
+const PCROSS = (() => { let i = 0; while (SPRING(i / 1000) < 1) i++; return i / 1000; })();
+const VMAX = (() => { let m = 0; for (let i = 0; i < 1000; i++) m = Math.max(m, (SPRING((i + 1) / 1000) - SPRING(i / 1000)) * 1000); return m; })();
+
+// ---------- reel geometry (CSS px inside the pill, top of glass = 0) ----------
+// roles: -2, -1 (previous), 0 (current), +1 (next), +2 (incoming). Slot pitch 35 px.
+const Y2 = { "-2": -38, "-1": -3, "0": 32, "1": 67, "2": 102 };   // 2-line pill, height 94
+const YH = { "-2": -9, "-1": 26, "0": 62, "1": 97, "2": 132 };    // 3-line hover pill, height 124
+const OP2 = { "-2": 0, "-1": 0, "0": 1, "1": 1, "2": 0 }, OPH = { "-2": 0, "-1": 1, "0": 1, "1": 1, "2": 0 };
+function table(tb, rho) {   // piecewise-linear, extrapolates past the ends (needed for overshoot)
+  const r = clamp(rho, -2, 2), lo = Math.min(1, Math.floor(r)), hi = lo + 1;
+  return tb[lo] + (tb[hi] - tb[lo]) * (rho - lo);
+}
+const C_UNSUNG = [169,173,179], C_PREV = [180,184,190], C_NEXT = [201,204,209], C_SUNG = [255,255,255];
+
+const meas = document.createElement("canvas").getContext("2d");
+const fam = getComputedStyle(document.body).fontFamily;
+const W = (txt, px, wt) => { meas.font = `${wt} ${px}px ${fam}`; return meas.measureText(txt).width; };
+const WC = LYR.map(l => W(l, 30, 650)), WS = LYR.map(l => W(l, 18, 400));
+
+// ---------- timeline (seconds of output video) ----------
+const SC = [
+  { a: 0.0,  b: 7.4,  kind: "soft", base: 0, ch: [1.0, 2.3, 3.6, 4.9, 6.2], dur: 0.35, line: 1.3 },
+  { a: 7.4,  b: 15.3, kind: "spin", base: 5, ch: [8.4, 9.7, 11.0, 12.7, 14.2], dur: 0.45, line: 1.3, hover: [11.55, 11.9, 13.3, 13.65] },
+  { a: 15.3, b: 19.8, kind: "spin", base: 7, ch: [16.2], dur: 1.8, line: 5.2, slow: true }
+];
+const TOTAL = 19.8;
+const PATH = [[11.0, 640, 790], [11.5, 480, 512], [13.3, 480, 512], [13.75, 660, 760]];
+
+function pointer(t) {
+  for (let i = 0; i < PATH.length - 1; i++) { const [a, x1, y1] = PATH[i], [b, x2, y2] = PATH[i + 1];
+    if (t <= b) { const k = ease((t - a) / (b - a)); return { x: lerp(x1, x2, k), y: lerp(y1, y2, k) }; } }
+  return { x: 660, y: 760 };
+}
+
+function setT(t) {
+  const s = SC.find(x => t < x.b) || SC[SC.length - 1];
+  const spin = s.kind === "spin";
+  const curve = spin ? SPRING : SOFT;
+
+  // reel offset: r (with overshoot, drives position) and rm (monotone, drives size/colour/opacity)
+  let k = 0, p = 1, active = false;
+  for (const c of s.ch) if (t >= c) k++;
+  if (k > 0) { p = (t - s.ch[k - 1]) / s.dur; active = p < 1; }
+  const f = active ? curve(p) : 1, fm = active ? (spin ? (p >= PCROSS ? 1 : SPRING(p)) : SOFT(p)) : 1;
+  const r = k > 0 ? (k - 1) + f : 0, rm = k > 0 ? (k - 1) + Math.min(1, fm) : 0;
+  const curIdx = s.base + k;
+
+  // velocity -> vertical blur + stretch (Variant 2 only)
+  let vn = 0;
+  if (spin && active) { const h = 0.002; vn = Math.abs(SPRING(Math.min(1, p + h)) - SPRING(Math.max(0, p - h))) / (2 * h) / VMAX; }
+  const BLUR = 2.0, STRETCH = 0.08;
+  $("vbg").setAttribute("stdDeviation", `0 ${(BLUR * vn).toFixed(2)}`);
+  $("reel").style.filter = vn > 0.02 ? "url(#vb)" : "none";
+
+  // hover amount
+  const e = s.hover ? win(t, ...s.hover) : 0;
+  const H = lerp(94, 124, e);
+
+  // karaoke fill of the current line
+  const since = k > 0 ? t - (s.ch[k - 1] + s.dur) : t - s.a + 0.5;
+  const fillP = clamp(since / ((s.slow ? 4 : 1) * (s.line - 0.55))) * 100;
+
+  for (let i = 0; i < LYR.length; i++) {
+    const R = ROWS[i], rho = i - s.base - r, rhoM = i - s.base - rm;
+    if (rhoM < -2.2 || rhoM > 2.2) { R.r.style.display = "none"; continue; }
+    R.r.style.display = "block";
+    const y = lerp(table(Y2, rho), table(YH, rho), e);
+    const a = Math.abs(rhoM), sc = 1 - 0.4 * clamp(a);
+    const op = lerp(table(OP2, clamp(rhoM, -2, 2)), table(OPH, clamp(rhoM, -2, 2)), e);
+    const sy = sc * (1 + STRETCH * vn);
+    R.r.style.transform = `translate(-50%, ${(y - 19).toFixed(2)}px) scale(${sc.toFixed(4)}, ${sy.toFixed(4)})`;
+    R.r.style.opacity = clamp(op).toFixed(3);
+    // weight: semibold at the current slot, regular at prev/next; swap in the middle of the move
+    const bw = clamp((0.62 - a) / 0.24);
+    R.bd.style.opacity = bw; R.rg.style.opacity = 1 - bw; R.fl.style.opacity = bw;
+    // colour
+    const col = i < curIdx ? mix(C_SUNG, C_PREV, clamp(-rhoM)) : mix(C_UNSUNG, C_NEXT, clamp(rhoM));   // sung lines go grey, waiting lines brighten
+    R.rg.style.color = R.bd.style.color = col;
+    const fp = i < curIdx ? 100 : (i === curIdx ? (active ? 0 : fillP) : 0);
+    R.fl.style.clipPath = `inset(0 ${100 - fp}% 0 0)`;
+  }
+
+  // pill size: width follows the content, eased monotonically with the move
+  const target = j => Math.max(WC[j], WS[j + 1] || 0, (WS[j - 1] || 0) * e) + 60;
+  const w0 = k > 0 ? target(curIdx - 1) : target(curIdx), w1 = target(curIdx);
+  let wNeed = 0;   // never narrower than a visible line at its current scale (no side clipping mid-move)
+  for (let i = 0; i < LYR.length; i++) { const rh = Math.abs(i - s.base - rm); const o = lerp(table(OP2, clamp(i - s.base - rm, -2, 2)), table(OPH, clamp(i - s.base - rm, -2, 2)), e);
+    if (o > 0.5 && rh < 1) wNeed = Math.max(wNeed, WC[i] * (1 - 0.4 * rh) + 60); }
+  $("pill").style.width = Math.max(wNeed, lerp(w0, w1, active ? SOFT(p) : 1)).toFixed(2) + "px";
+  $("pill").style.height = H + "px";
+  $("pill").classList.toggle("hover", e > 0.5);
+  $("strip").style.opacity = e; $("strip").style.transform = `translateX(-50%) translateY(${(1 - e) * 6}px)`;
+
+  // scene change: fade the pill out and back in around the cut
+  const vis = s === SC[0] ? 1 - ramp(t, 7.15, 7.4) : s === SC[1] ? ramp(t, 7.4, 7.65) * (1 - ramp(t, 15.05, 15.3)) : ramp(t, 15.3, 15.55);
+  $("ovIn").style.opacity = vis;
+
+  // caption
+  let n, m, sub;
+  if (s === SC[0]) { n = "Variant 1: "; m = "Soft roll"; sub = "350 ms · ease-out · no blur"; }
+  else if (s === SC[1]) { n = "Variant 2: "; m = "Slot spin"; sub = (t >= 11.3 && t < 13.9) ? "Same spin with the pointer on it (3 lines)" : "450 ms · motion blur · small bounce at the end"; }
+  else { n = "Variant 2: "; m = "Slot spin, 0.25× speed"; sub = "Slow motion: it goes 6 px past, then settles"; }
+  $("capn").textContent = n; $("capm").textContent = m; $("caps").textContent = sub;
+  const capIn = Math.min(...[0, 7.4, 15.3].filter(x => x <= t).map(x => clamp((t - x) / 0.25) + (x === 0 ? 1 : 0)));
+  $("cap").style.opacity = 0.3 + 0.7 * clamp(capIn);
+
+  // pointer (hover scene only)
+  const pt = pointer(t);
+  $("cur").style.transform = `translate(${pt.x}px, ${pt.y}px)`;
+  $("cur").style.opacity = s === SC[1] ? win(t, 10.9, 11.1, 13.7, 13.9) : 0;
+
+  // song progress (cosmetic)
+  const songPos = 144 + t;
+  $("pos").textContent = mmss(songPos); $("prog").style.width = (songPos / 177 * 100) + "%";
+
+  // slow-motion travel plot
+  const pl = s.slow ? ramp(t, 15.5, 15.8) : 0;
+  $("plot").style.opacity = pl;
+  if (s.slow) {
+    const pp = clamp((t - s.ch[0]) / s.dur), X = q => 40 + 384 * q, Yv = v => 122 - 88 * v;
+    $("dot").setAttribute("cx", X(pp)); $("dot").setAttribute("cy", Yv(SPRING(pp)));
+    $("ms").textContent = Math.round(pp * 450) + " ms";
+  }
+}
+
+// draw the spring curve once
+(function () {
+  const X = q => 40 + 384 * q, Yv = v => 122 - 88 * v; let d = "", pk = [0, 0], tr = [0, 2];
+  for (let i = 0; i <= 200; i++) { const q = i / 200, v = SPRING(q); d += (i ? "L" : "M") + X(q).toFixed(1) + " " + Yv(v).toFixed(1);
+    if (v > pk[1]) pk = [q, v]; if (q > pk[0] && pk[1] > 1 && v < tr[1]) tr = [q, v]; }
+  $("curve").setAttribute("d", d);
+  $("osl").setAttribute("x", X(pk[0])); $("osl").setAttribute("y", Yv(pk[1]) - 10);
+  $("usl").setAttribute("x", X(tr[0])); $("usl").setAttribute("y", Yv(tr[1]) + 22);
+  window.SPRING_PEAK = pk; window.SPRING_DIP = tr;
+})();
+
+window.setT = setT; window.TOTAL = TOTAL; window.SPRING = SPRING;
+setT(0);
+window.__ready = true;
+
+if (!/render/.test(location.search)) {
+  const fit = () => { const kx = Math.min(innerWidth / 810, innerHeight / 810); $("stage").style.transform = `scale(${kx})`; document.body.style.height = (810 * kx) + "px"; document.body.style.overflow = "hidden"; };
+  addEventListener("resize", fit); fit();
+  let t = 0, last = performance.now(), playing = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  $("pp").textContent = playing ? "Pause" : "Play";
+  $("pp").onclick = () => { playing = !playing; $("pp").textContent = playing ? "Pause" : "Play"; last = performance.now(); };
+  $("rs").onclick = () => { t = 0; setT(0); };
+  const loop = now => { if (playing) { t = (t + (now - last) / 1000) % TOTAL; setT(t); } last = now; requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+} else { document.body.classList.add("render"); }
+</script>
+</body>
+</html>

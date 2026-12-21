@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lyrics Overlay mockup (dummy data)</title>
+<style>
+/* ---------- Tokens (shared with the KlipMac mockup) ---------- */
+:root {
+  color-scheme: light;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Nimbus Sans", "Liberation Sans", Arial, sans-serif;
+  --bg: #FFFFFF; --bg-panel: #F8F8F6; --bg-raised: #FFFFFF; --bg-hover: #EAEAE6;
+  --border: #DEDED8; --border-strong: #C9C9C2;
+  --text-1: #1F2023; --text-2: #55575D; --text-3: #666870;
+  --accent: #0A6E5D; --accent-hover: #085C4E; --accent-soft: #E1F0EC; --on-accent: #FFFFFF;
+  --good: #1E7B34; --good-soft: #E3F1E6; --warn: #8A4E00; --warn-soft: #FBEFD9; --bad: #B42F28; --bad-soft: #F9E4E2;
+  --r-s: 5px; --r-m: 8px; --r-l: 12px;
+  --focus: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent);
+
+  /* Overlay tokens: the overlay is always dark glass, whatever the system theme,
+     so the text keeps the same contrast over any window. */
+  --ov-glass: rgba(18,19,22,.78);   /* default opacity 78% */
+  --ov-edge: rgba(255,255,255,.10);
+  --ov-sung: #FFFFFF;
+  --ov-unsung: #A9ADB3;
+  --ov-dim: #C9CCD1;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1F2022; --bg-panel: #242528; --bg-raised: #2C2D31; --bg-hover: #34363A;
+  --border: #393B40; --border-strong: #4A4C52;
+  --text-1: #ECECEE; --text-2: #B3B5BB; --text-3: #9C9EA5;
+  --accent: #44C7AB; --accent-hover: #5ED3B9; --accent-soft: #1C3A34; --on-accent: #0D2621;
+  --good: #5BCB7A; --good-soft: #1E3324; --warn: #F0A93E; --warn-soft: #3A2D17; --bad: #FF8077; --bad-soft: #3D2220;
+}
+
+/* ---------- Base (doc page) ---------- */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font: 15px/1.5 var(--font); color: var(--text-1); background: var(--bg); -webkit-font-smoothing: antialiased; }
+a { color: var(--accent); }
+button, summary, select, label[for] { cursor: pointer; }
+button { font: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.doc-head { border-bottom: 1px solid var(--border); background: var(--bg-panel); }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+.doc-head .wrap { display: flex; gap: 16px; align-items: center; justify-content: space-between; padding-top: 18px; padding-bottom: 18px; flex-wrap: wrap; }
+.doc-head h1 { font-size: 22px; line-height: 1.25; font-weight: 650; margin: 0; }
+.doc-head p { margin: 4px 0 0; color: var(--text-2); font-size: 14px; }
+.tag { display: inline-block; font-size: 12.5px; color: var(--warn); background: var(--warn-soft); border-radius: var(--r-s); padding: 2px 8px; margin-left: 4px; vertical-align: 3px; font-weight: 600; }
+.btn { border: 1px solid var(--border-strong); background: var(--bg-raised); color: var(--text-1); border-radius: var(--r-s); padding: 9px 14px; min-height: 44px; font-size: 14px; }
+.btn:hover { background: var(--bg-hover); }
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.btn.primary:hover { background: var(--accent-hover); }
+.btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+
+main section { padding: 34px 0 10px; }
+main h2 { font-size: 19px; font-weight: 650; margin: 0 0 6px; }
+main h3 { font-size: 15px; font-weight: 620; margin: 18px 0 8px; }
+.lede { color: var(--text-2); margin: 0 0 16px; max-width: 70ch; }
+
+.pair { display: grid; grid-template-columns: 1fr; gap: 14px; }
+@media (min-width: 900px) { .pair { grid-template-columns: 1fr 1fr; } }
+figure { margin: 0; }
+figcaption { font-size: 13.5px; color: var(--text-2); margin-top: 6px; }
+.stage { position: relative; width: 100%; aspect-ratio: 1440 / 900; overflow: hidden; border-radius: var(--r-m); border: 1px solid var(--border); background: #222; }
+.stage > .scene { position: absolute; left: 0; top: 0; zoom: var(--k, .5); }
+.stylehead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 22px 0 10px; }
+.stylehead h3 { margin: 0; font-size: 17px; }
+.stylehead p { margin: 2px 0 0; color: var(--text-2); font-size: 14px; }
+
+.crops { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 14px; }
+.cropbox { position: relative; overflow: hidden; border-radius: var(--r-m); border: 1px solid var(--border); aspect-ratio: var(--ar); }
+.cropbox > .scene { position: absolute; left: 0; top: 0; }
+
+table.nums { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+.tablewrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r-m); }
+table.nums th, table.nums td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+table.nums th { background: var(--bg-panel); font-weight: 620; color: var(--text-2); }
+table.nums tr:last-child td { border-bottom: 0; }
+.ok { color: var(--good); font-weight: 600; }
+.no { color: var(--bad); font-weight: 600; }
+.notes { columns: 1; max-width: 900px; }
+.notes li { margin-bottom: 6px; }
+.notes code { font-size: 13px; background: var(--bg-panel); border: 1px solid var(--border); padding: 0 4px; border-radius: 4px; }
+footer { color: var(--text-3); font-size: 13px; padding: 30px 0 40px; }
+
+/* =================================================================
+   SCENE: a fake 1440x900 macOS desktop. Pure illustration (role=img).
+   ================================================================= */
+.scene { width: 1440px; height: 900px; overflow: hidden; font-family: var(--font); position: relative; color: #1d1d1f; }
+.scene * { cursor: default; }
+.scene.light { background: linear-gradient(160deg, #D9D3C4 0%, #C9C6B2 45%, #AEB49B 100%); }
+.scene.dark  { background: linear-gradient(170deg, #1E2622 0%, #141917 60%, #0E1210 100%); }
+
+/* menu bar */
+.mb { position: absolute; inset: 0 0 auto 0; height: 26px; display: flex; align-items: center; gap: 20px; padding: 0 14px; font-size: 13.5px; z-index: 5; }
+.light .mb { background: rgba(246,245,240,.82); color: #1d1d1f; }
+.dark .mb  { background: rgba(28,30,30,.86); color: #ECECEC; }
+.mb b { font-weight: 700; }
+.mb .sp { flex: 1; }
+.mb .icon { display: inline-flex; align-items: center; justify-content: center; height: 22px; padding: 0 6px; border-radius: 4px; }
+.mb .icon.on { background: rgba(0,0,0,.14); }
+.dark .mb .icon.on { background: rgba(255,255,255,.18); }
+.mb svg { display: block; }
+
+/* chrome-like browser window (light scene) */
+.win { position: absolute; border-radius: 11px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.28), 0 0 0 1px rgba(0,0,0,.12); }
+.browser { left: 108px; top: 48px; width: 1224px; height: 770px; background: #fff; }
+.tabs { height: 40px; background: #E6E6E3; display: flex; align-items: flex-end; padding: 0 10px; gap: 4px; }
+.lights { display: flex; gap: 8px; padding: 0 14px 14px 4px; align-self: center; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; display: block; background: #E0605A; }
+.lights i:nth-child(2) { background: #DDB041; } .lights i:nth-child(3) { background: #5DB75A; }
+.tab { height: 32px; padding: 0 14px; display: flex; align-items: center; font-size: 12.5px; color: #4a4a4a; border-radius: 9px 9px 0 0; min-width: 210px; gap: 8px; }
+.tab.cur { background: #fff; color: #1d1d1f; }
+.tab .fav { width: 14px; height: 14px; border-radius: 3px; background: #9BA79A; }
+.tab .fav.mu { background: #6F7378; border-radius: 50%; }
+.urlbar { height: 40px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border-bottom: 1px solid #E3E3E0; }
+.urlbar .u { flex: 1; height: 28px; border-radius: 14px; background: #F1F1EF; font-size: 13px; color: #555; display: flex; align-items: center; padding: 0 14px; }
+.page { padding: 34px 0 0; height: calc(100% - 80px); overflow: hidden; }
+.page .col { width: 720px; margin: 0 auto; }
+.page h1 { font: 700 36px/1.15 Georgia, "Nimbus Roman", serif; margin: 0 0 10px; color: #161616; letter-spacing: -.01em; }
+.page .by { font-size: 14px; color: #666; margin-bottom: 20px; }
+.page .photo { height: 250px; border-radius: 6px; background: linear-gradient(180deg, #F4F6F7 0%, #E7EDF0 55%, #D6DED9 56%, #C8D1C6 100%); margin-bottom: 22px; position: relative; overflow: hidden; }
+.page .photo::after { content: ""; position: absolute; left: 70px; top: 40px; width: 90px; height: 90px; border-radius: 50%; background: #FFF8E6; }
+.page p { font: 18px/1.65 Georgia, "Nimbus Roman", serif; color: #222; margin: 0 0 16px; }
+
+/* video window (dark scene) */
+.player { left: 92px; top: 52px; width: 1256px; height: 744px; background: #000; }
+.player .tbar { height: 30px; background: #2A2B2C; display: flex; align-items: center; justify-content: center; font-size: 12.5px; color: #C8C8C8; position: relative; }
+.player .tbar .lights { position: absolute; left: 10px; top: 9px; padding: 0; }
+.video { position: absolute; top: 30px; left: 0; right: 0; bottom: 0; overflow: hidden;
+  background: linear-gradient(180deg, #070B16 0%, #0C1428 38%, #1F2440 55%, #7A4A3A 67%, #E59A54 73%, #F6C27A 75%, #2A1E1A 76%, #120E0D 100%); }
+.video .glare { position: absolute; left: 640px; top: 540px; width: 760px; height: 250px; background: radial-gradient(ellipse at 50% 55%, #FFF6E2 0%, #F8D49A 22%, #E59A54 45%, rgba(229,154,84,0) 72%); }
+.video .moon { position: absolute; left: 930px; top: 90px; width: 46px; height: 46px; border-radius: 50%; background: #F2EEDD; box-shadow: 0 0 40px rgba(242,238,221,.35); }
+.video .ridge { position: absolute; left: 0; right: 0; bottom: 170px; height: 160px; background: #1A1418; clip-path: polygon(0 70%, 8% 45%, 15% 60%, 26% 25%, 34% 52%, 45% 30%, 55% 62%, 64% 38%, 72% 58%, 82% 20%, 90% 50%, 100% 35%, 100% 100%, 0 100%); }
+.video .road { position: absolute; left: 0; right: 0; bottom: 0; height: 172px; background: linear-gradient(180deg, #17110F 0%, #0B0908 100%); }
+.video .lamp { position: absolute; bottom: 160px; width: 4px; height: 4px; border-radius: 50%; background: #FFD79A; box-shadow: 0 0 12px 4px rgba(255,200,120,.55); }
+.player .ctrl { position: absolute; left: 0; right: 0; bottom: 0; height: 46px; background: linear-gradient(0deg, rgba(0,0,0,.65), transparent); display: flex; align-items: center; gap: 14px; padding: 0 22px; color: #ddd; font-size: 12px; }
+.player .ctrl .track { flex: 1; height: 4px; background: rgba(255,255,255,.3); border-radius: 2px; position: relative; }
+.player .ctrl .track i { position: absolute; left: 0; top: 0; bottom: 0; width: 38%; background: #fff; border-radius: 2px; }
+
+/* dock */
+.dock { position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); height: 64px; padding: 7px 10px; display: flex; gap: 8px; border-radius: 18px; z-index: 4; }
+.light .dock { background: rgba(255,255,255,.42); box-shadow: 0 0 0 1px rgba(0,0,0,.08); }
+.dark .dock { background: rgba(60,62,62,.5); box-shadow: 0 0 0 1px rgba(255,255,255,.08); }
+.dock i { width: 50px; height: 50px; border-radius: 12px; display: block; }
+.dock i:nth-child(1) { background: #8AA0B6; } .dock i:nth-child(2) { background: #C9B37E; } .dock i:nth-child(3) { background: #7FA08A; }
+.dock i:nth-child(4) { background: #B98B7C; } .dock i:nth-child(5) { background: #9D93B3; } .dock i:nth-child(6) { background: #6F7C86; }
+.dock i:nth-child(7) { background: #A6AEA0; }
+
+/* ---------- THE OVERLAY ---------- */
+.ov { position: absolute; left: 50%; transform: translateX(-50%); bottom: 132px; z-index: 6; display: flex; flex-direction: column; align-items: center; }
+.pill { position: relative; background: var(--ov-glass); -webkit-backdrop-filter: blur(22px) saturate(1.15); backdrop-filter: blur(22px) saturate(1.15);
+  border-radius: 18px; box-shadow: 0 0 0 1px var(--ov-edge), 0 10px 32px rgba(0,0,0,.28); text-align: center; color: var(--ov-sung); }
+.pill .t { text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+/* Style A: one line + optional next line */
+.ov.A .pill { padding: 14px 30px 15px; max-width: 1040px; }
+.ov.A .cur { position: relative; display: inline-block; font-size: 34px; line-height: 1.2; font-weight: 650; letter-spacing: -.012em; white-space: nowrap; }
+.ov.A .cur .base { color: var(--ov-unsung); }
+.ov.A .cur .fill { position: absolute; inset: 0; color: var(--ov-sung); clip-path: inset(0 calc(100% - var(--p, 55%)) 0 0); }
+.ov.A .nxt { font-size: 17px; line-height: 1.3; color: var(--ov-dim); margin-top: 5px; white-space: nowrap; }
+/* Style B: three-line stack */
+.ov.B .pill { padding: 14px 34px 16px; width: 820px; }
+.ov.B .l { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ov.B .prev, .ov.B .next { font-size: 19px; line-height: 1.35; color: var(--ov-dim); }
+.ov.B .now { font-size: 30px; line-height: 1.28; font-weight: 650; letter-spacing: -.01em; margin: 5px 0; }
+/* shadow-only background mode */
+.pill.bare { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+.pill.bare .t { -webkit-text-stroke: 4px rgba(0,0,0,.85); paint-order: stroke fill; text-shadow: 0 2px 10px rgba(0,0,0,.6); }
+.pill.bare .cur .base, .pill.bare .cur .fill { -webkit-text-stroke: 4px rgba(0,0,0,.85); paint-order: stroke fill; }
+
+/* hover outline + control strip */
+.pill.hover { box-shadow: 0 0 0 1.5px rgba(255,255,255,.55), 0 10px 32px rgba(0,0,0,.28); }
+.strip { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); white-space: nowrap; display: flex; align-items: center; gap: 2px; height: 36px; padding: 0 6px; border-radius: 10px; background: rgba(18,19,22,.9); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); box-shadow: 0 0 0 1px var(--ov-edge), 0 6px 18px rgba(0,0,0,.25); color: #F2F2F3; font-size: 13px; }
+.strip .b { height: 28px; min-width: 28px; padding: 0 7px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 6px; }
+.strip .b.hl { background: rgba(255,255,255,.14); }
+.strip .sep { width: 1px; height: 18px; background: rgba(255,255,255,.18); margin: 0 4px; }
+.strip .rng { width: 74px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.25); position: relative; margin: 0 6px; }
+.strip .rng i { position: absolute; left: 0; top: 0; bottom: 0; width: 60%; border-radius: 2px; background: #fff; }
+.strip .rng b { position: absolute; left: 60%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #fff; }
+.strip .lbl { color: #C9CCD1; padding: 0 4px; }
+.strip svg { display: block; }
+.hint { position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 13px; color: #F2F2F3; background: rgba(18,19,22,.9); padding: 6px 10px; border-radius: 7px; box-shadow: 0 0 0 1px var(--ov-edge); }
+
+/* states */
+.mini { display: inline-flex; align-items: center; gap: 9px; height: 34px; padding: 0 15px; border-radius: 17px; font-size: 14px; color: #E6E7EA; background: rgba(18,19,22,.72); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); box-shadow: 0 0 0 1px var(--ov-edge); }
+.msg { padding: 14px 26px 15px; text-align: center; }
+.msg .h { font-size: 22px; font-weight: 650; line-height: 1.25; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.msg .s { font-size: 15px; color: var(--ov-dim); margin-top: 4px; }
+.chip { display: inline-block; font-size: 12.5px; font-weight: 600; color: #FFDC94; border: 1px solid rgba(255,220,148,.5); border-radius: 5px; padding: 1px 7px; margin-bottom: 6px; }
+.ov.P .pill { padding: 12px 30px 14px; width: 700px; }
+.ov.P .l { font-size: 21px; line-height: 1.45; color: #fff; white-space: nowrap; }
+.ov.P .l.d { color: var(--ov-dim); }
+
+/* macOS menu-bar menu */
+.menu { position: absolute; top: 30px; right: 214px; width: 318px; border-radius: 11px; padding: 6px; z-index: 7; font-size: 13.5px; }
+.menu.light { background: rgba(246,246,244,.97); color: #1d1d1f; box-shadow: 0 0 0 1px rgba(0,0,0,.14), 0 18px 48px rgba(0,0,0,.25); }
+.menu.dark  { background: rgba(40,41,43,.97); color: #ECECEE; box-shadow: 0 0 0 1px rgba(255,255,255,.12), 0 18px 48px rgba(0,0,0,.5); }
+.menu .np { display: flex; gap: 11px; padding: 8px 8px 10px; align-items: center; }
+.menu .art { width: 40px; height: 40px; border-radius: 6px; background: linear-gradient(160deg, #3D5250, #1E2A2C); flex: none; }
+.menu .np b { display: block; font-size: 14px; }
+.menu .np span { display: block; font-size: 12.5px; }
+.menu.light .sub { color: #5B5D63; } .menu.dark .sub { color: #B3B5BB; }
+.menu .st { display: flex; align-items: center; gap: 6px; font-size: 12.5px; margin-top: 2px; }
+.menu.light .st { color: #1E7B34; } .menu.dark .st { color: #5BCB7A; }
+.menu hr { border: 0; height: 1px; margin: 5px 8px; }
+.menu.light hr { background: rgba(0,0,0,.12); } .menu.dark hr { background: rgba(255,255,255,.12); }
+.menu .it { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 8px; min-height: 28px; border-radius: 5px; }
+.menu .it.sel { background: #0A6E5D; color: #fff; }
+.menu.dark .it.sel { background: #0A6E5D; color: #fff; }
+.menu .it .k { opacity: .75; font-size: 12.5px; }
+.menu .ck { width: 16px; display: inline-block; }
+.menu .row { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 8px; padding: 4px 8px; min-height: 32px; }
+.menu .seg { display: flex; border-radius: 6px; padding: 2px; gap: 2px; }
+.menu.light .seg { background: rgba(0,0,0,.07); } .menu.dark .seg { background: rgba(255,255,255,.08); }
+.menu .seg span { flex: 1; text-align: center; padding: 3px 4px; border-radius: 5px; font-size: 12.5px; }
+.menu.light .seg span.on { background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.18); font-weight: 600; }
+.menu.dark .seg span.on { background: #5A5C61; font-weight: 600; }
+.menu .stepper { display: flex; align-items: center; gap: 6px; }
+.menu .sb { width: 28px; height: 24px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; font-weight: 600; }
+.menu.light .sb { background: rgba(0,0,0,.07); } .menu.dark .sb { background: rgba(255,255,255,.1); }
+.menu .val { min-width: 58px; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; }
+.menu .sw { display: flex; gap: 10px; }
+.menu .sw span { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; }
+.menu .sw i { width: 16px; height: 16px; border-radius: 50%; display: inline-block; box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
+.menu .sw span.on i { box-shadow: 0 0 0 2px #0A6E5D, 0 0 0 4px rgba(10,110,93,.25); }
+.menu.dark .sw span.on i { box-shadow: 0 0 0 2px #44C7AB; }
+.menu .slider { height: 4px; border-radius: 2px; position: relative; }
+.menu.light .slider { background: rgba(0,0,0,.15); } .menu.dark .slider { background: rgba(255,255,255,.2); }
+.menu .slider i { position: absolute; left: 0; top: 0; bottom: 0; width: 15%; border-radius: 2px; background: #0A6E5D; }
+.menu.dark .slider i { background: #44C7AB; }
+.menu .slider b { position: absolute; left: 15%; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25), 0 1px 2px rgba(0,0,0,.2); }
+.menu .help { font-size: 12px; padding: 0 8px 6px 108px; line-height: 1.35; }
+.menu.light .help { color: #5B5D63; } .menu.dark .help { color: #B3B5BB; }
+.menu .rowlab { display: flex; justify-content: space-between; }
+
+/* doc "dummy data" stamp inside scenes */
+.stamp { position: absolute; left: 14px; bottom: 12px; z-index: 8; font-size: 12px; font-weight: 600; color: #1d1d1f; background: rgba(255,236,190,.92); padding: 3px 8px; border-radius: 5px; }
+
+/* ---------- Shot modes (used to render PNGs) ---------- */
+body.shot { background: #fff; }
+body.shot .doc { display: none; }
+.ovw { width: 1080px; padding: 34px 0 30px; background: #F8F8F6; color: #1F2023; font-family: var(--font); }
+.ovw h1 { font-size: 40px; line-height: 1.15; margin: 0 40px 6px; font-weight: 700; letter-spacing: -.01em; }
+.ovw .sub { font-size: 24px; color: #55575D; margin: 0 40px 22px; }
+.ovw h2 { font-size: 32px; margin: 30px 40px 4px; font-weight: 700; }
+.ovw h2 .k { display: inline-block; width: 46px; height: 46px; line-height: 46px; text-align: center; border-radius: 10px; background: #0A6E5D; color: #fff; margin-right: 12px; font-size: 28px; vertical-align: 2px; }
+.ovw .what { font-size: 23px; color: #3E4046; margin: 0 40px 14px; line-height: 1.4; }
+.ovw .cropbox { border-radius: 0; border: 0; border-top: 1px solid #DEDED8; border-bottom: 1px solid #DEDED8; margin-bottom: 10px; }
+.ovw .cap { font-size: 21px; color: #55575D; margin: 0 40px 18px; }
+.ovw .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 0 20px; }
+.ovw .grid2 .cropbox { border: 1px solid #DEDED8; border-radius: 10px; margin: 0; }
+.ovw .st h3 { font-size: 23px; margin: 10px 4px 2px; }
+.ovw .st p { font-size: 19px; color: #55575D; margin: 0 4px 12px; line-height: 1.35; }
+.ovw .st1 { margin: 0 40px 26px; }
+.ovw .st1 .cropbox { border: 1px solid #DEDED8; border-radius: 10px; }
+.ovw .st1 h3 { font-size: 26px; margin: 10px 0 2px; }
+.ovw .st1 p { font-size: 22px; color: #55575D; margin: 0; line-height: 1.35; }
+.ovw .foot { font-size: 22px; color: #666870; margin: 18px 40px 0; }
+</style>
+</head>
+<body>
+<div class="doc">
+<header class="doc-head">
+  <div class="wrap">
+    <div>
+      <h1>Lyrics Overlay for YouTube Music <span class="tag">Mockup · dummy data</span></h1>
+      <p>Floating, always-on-top synced lyrics on the Mac desktop. Song, artist and lyrics below are invented placeholders.</p>
+    </div>
+    <button class="btn" id="themeBtn" type="button" aria-pressed="false">Dark page</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="styles">
+    <h2>Pick a style</h2>
+    <p class="lede">Both styles sit 132 px above the Dock by default and can be dragged anywhere. Each is shown over a bright web page and over a dark video, the two hardest cases. Use "Play preview" to see the timing move.</p>
+
+    <div class="stylehead">
+      <div><h3>A. One line, karaoke sweep</h3><p>The current line fills from left to right as it is sung. The next line waits underneath in small grey text (can be turned off).</p></div>
+      <button class="btn primary" type="button" data-play="A" aria-pressed="false">Play preview of A</button>
+    </div>
+    <div class="pair">
+      <figure><div class="stage" data-scene='{"bg":"light","style":"A"}'></div><figcaption>A over a bright web page in Chrome</figcaption></figure>
+      <figure><div class="stage" data-scene='{"bg":"dark","style":"A"}'></div><figcaption>A over a dark video, crossing a bright glare</figcaption></figure>
+    </div>
+
+    <div class="stylehead">
+      <div><h3>B. Three-line stack</h3><p>Previous line, current line (white, larger), next line. Lines slide up one step when the song moves on.</p></div>
+      <button class="btn primary" type="button" data-play="B" aria-pressed="false">Play preview of B</button>
+    </div>
+    <div class="pair">
+      <figure><div class="stage" data-scene='{"bg":"light","style":"B"}'></div><figcaption>B over a bright web page in Chrome</figcaption></figure>
+      <figure><div class="stage" data-scene='{"bg":"dark","style":"B"}'></div><figcaption>B over a dark video</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="hover">
+    <h2>Controls on hover</h2>
+    <p class="lede">Unlocked: pointing at the lyrics shows a slim strip with drag handle, lock, text size, background opacity and close. Locked: the window lets every click pass through to what is underneath, so it cannot show hover controls. Holding Option while pointing at it brings back a small unlock button.</p>
+    <div class="crops" data-crops='[
+      {"s":{"bg":"light","style":"A","hover":"unlocked"},"x":300,"y":560,"w":840,"h":300,"cap":"Unlocked, pointer over the lyrics"},
+      {"s":{"bg":"light","style":"A","hover":"locked"},"x":300,"y":560,"w":840,"h":300,"cap":"Locked (click-through), Option key held"},
+      {"s":{"bg":"dark","style":"B","hover":"unlocked"},"x":250,"y":500,"w":940,"h":340,"cap":"Style B, unlocked, over the video"}]'></div>
+  </section>
+
+  <section id="menu">
+    <h2>Menu-bar settings</h2>
+    <p class="lede">All settings live in one menu-bar menu, so the overlay itself stays clean. The menu follows the Mac's light or dark appearance; the overlay does not change.</p>
+    <div class="crops" data-crops='[
+      {"s":{"bg":"light","style":"A","menu":"light"},"x":860,"y":0,"w":580,"h":640,"cap":"Menu in light appearance"},
+      {"s":{"bg":"dark","style":"B","menu":"dark"},"x":860,"y":0,"w":580,"h":640,"cap":"Menu in dark appearance"}]'></div>
+  </section>
+
+  <section id="states">
+    <h2>States</h2>
+    <p class="lede">Every non-playing case says what is happening and what to do. Messages hide by themselves after 8 seconds unless noted; the menu-bar menu always shows the same status.</p>
+    <div class="crops" id="stateCrops"></div>
+  </section>
+
+  <section id="readability">
+    <h2>Readability check</h2>
+    <p class="lede">Contrast is measured against the worst case: the glass pill over a pure white page, where it is lightest. Numbers come from the WCAG 2 formula (antislop contrast checker). Lyric lines are 17 to 34 px; the 17 px next line is held to the normal-text bar of 4.5:1.</p>
+    <div class="crops" data-crops='[
+      {"s":{"bg":"light","style":"A"},"x":300,"y":620,"w":840,"h":200,"cap":"Glass pill over white: passes"},
+      {"s":{"bg":"dark","style":"A"},"x":300,"y":620,"w":840,"h":200,"cap":"Glass pill over the orange glare in the video: passes"},
+      {"s":{"bg":"light","style":"A","bare":true},"x":300,"y":620,"w":840,"h":200,"cap":"Shadow only over white: the outline carries it, fill fails"},
+      {"s":{"bg":"dark","style":"A","bare":true},"x":300,"y":620,"w":840,"h":200,"cap":"Shadow only over the video: fine on dark, weak over the glare"}]'></div>
+    <h3>Measured pairs</h3>
+    <div class="tablewrap"><table class="nums">
+      <thead><tr><th>Text</th><th>Colour</th><th>On pill over white, 78% (default)</th><th>On pill over white, 75% (slider minimum)</th><th>On pill over the orange glare in the video</th><th>Bar</th></tr></thead>
+      <tbody id="numRows"></tbody>
+    </table></div>
+    <p class="lede" style="margin-top:12px">Shadow only, over white: white fill on white is 1.00:1, so readability rests entirely on the 4 px dark outline. That is why it is an option for dark wallpapers and video, not the default.</p>
+  </section>
+
+  <section id="notes">
+    <h2>Notes for the Builder</h2>
+    <ul class="notes" id="notesList">
+      <li><b>Window.</b> Borderless <code>NSPanel</code>, <code>.nonactivatingPanel</code>, level <code>.floating</code> (or <code>.statusBar</code> to sit above full-screen video), <code>collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]</code>, transparent background. Never steals focus from Chrome.</li>
+      <li><b>Lock = click-through.</b> <code>ignoresMouseEvents = true</code>. A locked window gets no hover, so the Option-key unlock button needs a global flag-changed monitor (no extra permission). The menu-bar item can always unlock.</li>
+      <li><b>Position.</b> Default: centred, 132 px above the Dock on the screen with Chrome. Save x/y per display. "Move to default position" in the menu resets it.</li>
+      <li><b>Sizes.</b> Style A current line 34 pt (range 22 to 56 in steps of 2), next line half size. Style B current 30 pt, neighbours 19 pt; pill width fixed at 820 px so the box does not jump per line; long lines get an ellipsis in B and wrap to two lines in A.</li>
+      <li><b>Sweep.</b> LRCLIB synced lyrics are timed per line, not per word. The fill runs linearly from this line's timestamp to the next one. If a line has enhanced word tags (<code>&lt;mm:ss.xx&gt;</code>), step per word instead.</li>
+      <li><b>Data.</b> Extension sends <code>{title, artist, album, durationSec, positionSec, isPlaying}</code> from music.youtube.com about once a second plus on every play, pause and seek; the app interpolates between messages. Lyrics: LRCLIB <code>/api/get</code> by title, artist, album, duration; fallback <code>/api/search</code>. <code>syncedLyrics</code> feeds styles A and B; only <code>plainLyrics</code> gives the "Not timed" state; neither gives "No lyrics found". Cache per track.</li>
+      <li><b>Sync offset.</b> -0.5 s and +0.5 s buttons, saved per track; shown in the menu as "+0.5 s" and briefly on the overlay as a small pill.</li>
+      <li><b>Opacity slider</b> changes the glass only (75 to 95%, default 78%), never the text. Below 75% the 17 px next line falls under 4.5:1 over a white page (4.29:1 at 70%).</li>
+      <li><b>States.</b> Not playing: small pill for 10 s, then hidden (setting: hide at once). Finding lyrics: shown only if the lookup takes longer than 0.6 s. No lyrics / service error: 8 s then hide. Waiting for Chrome: stays until connected or the user hides it.</li>
+      <li><b>Font.</b> Mockup renders in a Helvetica-like font on Linux; on the Mac the system font is SF Pro, slightly wider. Keep the pill padding as is.</li>
+    </ul>
+  </section>
+  <footer>Mockup · dummy data. "Midnight Signal" by "Dummy Artist" and all lyric lines are invented. No real song text is used.</footer>
+</main>
+</div>
+
+<script>
+/* ---------- Dummy data ---------- */
+const SONG = { title: "Midnight Signal", artist: "Dummy Artist" };
+const LYR = [
+  "Static on the radio, porch light burning low",
+  "I keep the window open for a signal I don't know",
+  "Midnight, you're a frequency I almost understand",
+  "Tuning every heartbeat with the dial in my hand",
+  "Say it once, say it slow",
+  "I'll be listening below"
+];
+const CUR = 2;
+
+const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+const ICON = {
+  stack: (c="currentColor") => `<svg width="18" height="14" viewBox="0 0 18 14" aria-hidden="true"><rect x="4" y="0.5" width="10" height="2.4" rx="1.2" fill="${c}" opacity=".6"/><rect x="0.5" y="5.8" width="17" height="2.6" rx="1.3" fill="${c}"/><rect x="4" y="11.1" width="10" height="2.4" rx="1.2" fill="${c}" opacity=".6"/></svg>`,
+  grip: `<svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true" fill="#C9CCD1"><circle cx="2.5" cy="3" r="1.5"/><circle cx="7.5" cy="3" r="1.5"/><circle cx="2.5" cy="8" r="1.5"/><circle cx="7.5" cy="8" r="1.5"/><circle cx="2.5" cy="13" r="1.5"/><circle cx="7.5" cy="13" r="1.5"/></svg>`,
+  lockOpen: `<svg width="15" height="16" viewBox="0 0 15 16" aria-hidden="true" fill="none" stroke="#F2F2F3" stroke-width="1.6"><rect x="1.5" y="7" width="12" height="8" rx="2"/><path d="M4.5 7V4.6a3 3 0 0 1 5.8-1.1"/></svg>`,
+  lock: `<svg width="15" height="16" viewBox="0 0 15 16" aria-hidden="true" fill="none" stroke="#F2F2F3" stroke-width="1.6"><rect x="1.5" y="7" width="12" height="8" rx="2"/><path d="M4.5 7V4.6a3 3 0 0 1 6 0V7"/></svg>`,
+  close: `<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" stroke="#F2F2F3" stroke-width="1.7" stroke-linecap="round"><path d="M2 2l8 8M10 2l-8 8"/></svg>`,
+  sun: `<svg width="15" height="15" viewBox="0 0 15 15" aria-hidden="true" fill="none" stroke="#C9CCD1" stroke-width="1.5"><circle cx="7.5" cy="7.5" r="5.5"/><path d="M7.5 2v11" /><path d="M7.5 2a5.5 5.5 0 0 1 0 11z" fill="#C9CCD1"/></svg>`,
+  pause: `<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" fill="#C9CCD1"><rect x="2" y="1.5" width="3" height="9" rx="1"/><rect x="7" y="1.5" width="3" height="9" rx="1"/></svg>`,
+  plug: `<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="#FFDC94" stroke-width="1.6" stroke-linecap="round"><path d="M6 2v4M12 2v4M4 6h10v3a5 5 0 0 1-10 0z M9 14v3"/></svg>`,
+  search: `<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="#C9CCD1" stroke-width="1.7" stroke-linecap="round"><circle cx="7.5" cy="7.5" r="5"/><path d="M11.5 11.5l4.5 4.5"/></svg>`,
+  warn: `<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1.8l7.6 13.4H1.4z" fill="none" stroke="#FFDC94" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 7v3.6" stroke="#FFDC94" stroke-width="1.7" stroke-linecap="round"/><circle cx="9" cy="12.8" r="1" fill="#FFDC94"/></svg>`,
+  check: c => `<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6.5l2.6 2.6L10 3.3"/></svg>`,
+  wifi: c => `<svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true" fill="none" stroke="${c}" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 4.2a9.5 9.5 0 0 1 13 0M4 7a6 6 0 0 1 8 0"/><circle cx="8" cy="10" r="1.2" fill="${c}" stroke="none"/></svg>`,
+  batt: c => `<svg width="24" height="12" viewBox="0 0 24 12" aria-hidden="true"><rect x="0.8" y="0.8" width="20" height="10.4" rx="3" fill="none" stroke="${c}" stroke-opacity=".55" stroke-width="1.2"/><rect x="2.6" y="2.6" width="13" height="6.8" rx="1.6" fill="${c}"/><rect x="22" y="4" width="1.6" height="4" rx=".8" fill="${c}" fill-opacity=".55"/></svg>`
+};
+
+/* ---------- Scene builder ---------- */
+function overlay(o) {
+  const st = o.state || "play";
+  const bare = o.bare ? " bare" : "";
+  const hov = o.hover === "unlocked" ? " hover" : "";
+  let strip = "", hint = "";
+  if (o.hover === "unlocked") {
+    strip = `<div class="strip">
+      <span class="b">${ICON.grip}<span class="lbl" style="padding:0">Drag</span></span><span class="sep"></span>
+      <span class="b">${ICON.lockOpen}</span><span class="sep"></span>
+      <span class="b" style="font-weight:600">A&minus;</span><span class="b" style="font-weight:700;font-size:15px">A+</span><span class="sep"></span>
+      ${ICON.sun}<span class="rng"><i></i><b></b></span><span class="sep"></span>
+      <span class="b">${ICON.close}</span></div>`;
+  } else if (o.hover === "locked") {
+    strip = `<div class="strip"><span class="b hl">${ICON.lock}<span>Unlock</span></span></div>`;
+    hint = `<div class="hint">Locked: clicks go to the window underneath</div>`;
+  }
+  let body;
+  if (st === "play" && o.style === "A") {
+    const p = o.p == null ? 55 : o.p;
+    body = `<div class="pill${bare}${hov}"><div class="t cur" style="--p:${p}%"><span class="base">${esc(LYR[CUR])}</span><span class="fill" aria-hidden="true">${esc(LYR[CUR])}</span></div>
+      ${o.noNext ? "" : `<div class="t nxt">${esc(LYR[CUR+1])}</div>`}</div>`;
+  } else if (st === "play" && o.style === "B") {
+    body = `<div class="pill${bare}${hov}"><div class="t l prev">${esc(LYR[CUR-1])}</div><div class="t l now">${esc(LYR[CUR])}</div><div class="t l next">${esc(LYR[CUR+1])}</div></div>`;
+  } else if (st === "idle") {
+    body = `<div class="mini">${ICON.pause}<span>Nothing playing in YouTube Music</span></div>`;
+  } else if (st === "finding") {
+    body = `<div class="mini">${ICON.stack("#C9CCD1")}<span>Finding lyrics for ${SONG.title}</span></div>`;
+  } else if (st === "none") {
+    body = `<div class="pill msg"><div class="h">${ICON.search}No lyrics found for "${SONG.title}"</div><div class="s">${SONG.artist}. The lyrics library has no entry for this song yet.</div></div>`;
+  } else if (st === "plain") {
+    body = `<div class="pill"><div class="chip">Not timed</div><div class="l">${esc(LYR[0])}</div><div class="l">${esc(LYR[1])}</div><div class="l d">${esc(LYR[2])}</div></div>`;
+  } else if (st === "wait") {
+    body = `<div class="pill msg"><div class="h">${ICON.plug}Waiting for Chrome</div><div class="s">Open music.youtube.com in Chrome and turn on the Lyrics Overlay extension.</div></div>`;
+  } else if (st === "error") {
+    body = `<div class="pill msg"><div class="h">${ICON.warn}Can't reach the lyrics service</div><div class="s">No internet or LRCLIB is down. Trying again in 30 s.</div></div>`;
+  } else if (st === "offset") {
+    body = `<div class="mini" style="margin-bottom:8px">Sync offset +0.5 s</div>` + overlay({...o, state:"play"}).replace(/^<div class="ov[^>]*>|<\/div>$/g, "");
+    return `<div class="ov ${o.style}">${body}</div>`;
+  }
+  const cls = st === "plain" ? "P" : (o.style || "A");
+  return `<div class="ov ${cls}">${strip}${body}${hint}</div>`;
+}
+
+function menuHTML(theme) {
+  const c = theme === "dark" ? "#fff" : "#1d1d1f";
+  return `<div class="menu ${theme}">
+    <div class="np"><div class="art"></div><div><b>${SONG.title}</b><span class="sub">${SONG.artist}</span>
+      <div class="st">${ICON.check(theme === "dark" ? "#5BCB7A" : "#1E7B34")}Chrome connected, synced lyrics</div></div></div>
+    <hr>
+    <div class="it sel"><span><span class="ck">${ICON.check("#fff")}</span>Show lyrics</span><span class="k">&#8997;&#8984;L</span></div>
+    <div class="it"><span><span class="ck"></span>Lock in place (click-through)</span><span class="k">&#8997;&#8984;K</span></div>
+    <hr>
+    <div class="row"><span>Style</span><div class="seg"><span class="${theme==="dark"?"":"on"}">One line</span><span class="${theme==="dark"?"on":""}">Stack</span></div></div>
+    <div class="row"><span>Text size</span><div class="stepper"><span class="sb">&minus;</span><span class="val">${theme === "dark" ? 30 : 34} pt</span><span class="sb">+</span></div></div>
+    <div class="row"><span>Font</span><div class="seg"><span class="on">System</span><span>Rounded</span><span>Serif</span></div></div>
+    <div class="row"><span>Colour</span><div class="sw"><span class="on"><i style="background:#fff"></i>White</span><span><i style="background:#86E3CD"></i>Mint</span><span><i style="background:#FFDC94"></i>Amber</span></div></div>
+    <div class="row"><span>Background</span><div class="seg"><span class="on">Glass pill</span><span>Shadow only</span></div></div>
+    <div class="row"><span class="rowlab">Opacity</span><div style="display:grid;grid-template-columns:1fr 40px;gap:10px;align-items:center"><div class="slider"><i></i><b></b></div><span style="font-variant-numeric:tabular-nums;text-align:right">78%</span></div></div>
+    <hr>
+    <div class="row"><span>Sync offset</span><div class="stepper"><span class="sb" style="width:52px">&minus;0.5 s</span><span class="val">+0.0 s</span><span class="sb" style="width:52px">+0.5 s</span></div></div>
+    <div class="help">Lyrics come too early: press +0.5 s. Too late: press &minus;0.5 s. Saved for this song.</div>
+    <hr>
+    <div class="it"><span><span class="ck"></span>Move to default position</span></div>
+    <div class="it"><span><span class="ck"></span>Quit Lyrics Overlay</span><span class="k">&#8984;Q</span></div>
+  </div>`;
+}
+
+function scene(o) {
+  const dark = o.bg === "dark";
+  const ic = dark ? "#ECECEC" : "#1d1d1f";
+  const mb = `<div class="mb"><b>${dark ? "QuickTime Player" : "Chrome"}</b><span>File</span><span>Edit</span><span>View</span><span>${dark ? "Window" : "History"}</span><span>Help</span><span class="sp"></span>
+    <span class="icon${o.menu ? " on" : ""}" title="Lyrics Overlay">${ICON.stack(ic)}</span>${ICON.wifi(ic)}${ICON.batt(ic)}<span>Mon 21 Dec&nbsp; 9:41 PM</span></div>`;
+  const browser = `<div class="win browser"><div class="tabs"><div class="lights"><i></i><i></i><i></i></div>
+      <div class="tab cur"><span class="fav"></span>Winter beds: what I planted</div><div class="tab"><span class="fav mu"></span>${SONG.title} &ndash; YouTube Music</div></div>
+      <div class="urlbar"><span style="color:#777">&#8592; &#8594;</span><div class="u">example-garden-notes.blog/winter-beds</div></div>
+      <div class="page"><div class="col"><h1>Winter beds: what I planted and what came up</h1><div class="by">Placeholder article for the mockup background</div>
+      <div class="photo"></div>
+      <p>The first frost came early this year, so the garlic went in a week late. I covered the long bed with straw and left the short one bare to compare them in spring. By February the covered bed had green shoots in every row.</p>
+      <p>The broad beans were less lucky. Two rows came up thin and the third not at all, which I put down to the wet clay at the bottom of the slope. Next year they move to the raised bed by the fence, where the soil drains well.</p>
+      <p>Leeks did best of all. They stood through the snow without any cover and are still being pulled one or two at a time for soup.</p></div></div></div>`;
+  let lamps = ""; [180,330,520,700,860,1040,1180].forEach(x => lamps += `<span class="lamp" style="left:${x}px"></span>`);
+  const player = `<div class="win player"><div class="tbar"><div class="lights"><i></i><i></i><i></i></div>night-drive-placeholder.mov</div>
+      <div class="video"><span class="moon"></span><span class="ridge"></span><span class="road"></span><span class="glare"></span>${lamps}</div>
+      <div class="ctrl"><span>&#10074;&#10074;</span><span>1:42</span><span class="track"><i></i></span><span>4:31</span></div></div>`;
+  const dock = `<div class="dock"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>`;
+  const label = `${o.style ? "Style " + o.style : ""} ${o.state || "playing"} over ${dark ? "dark video" : "bright web page"}`;
+  return `<div class="scene ${dark ? "dark" : "light"}" role="img" aria-label="Mockup: lyrics overlay, ${label}">${mb}${dark ? player : browser}${dock}${overlay(o)}${o.menu ? menuHTML(o.menu) : ""}${o.stamp === false ? "" : `<span class="stamp">Mockup · dummy data</span>`}</div>`;
+}
+
+/* ---------- Render helpers ---------- */
+function fitStages(root=document) {
+  root.querySelectorAll(".stage").forEach(st => st.style.setProperty("--k", st.clientWidth / 1440));
+  root.querySelectorAll(".cropbox").forEach(cb => {
+    const sc = cb.querySelector(".scene"), s = cb.clientWidth / +cb.dataset.w;
+    sc.style.zoom = s; sc.style.left = -cb.dataset.x + 'px'; sc.style.top = -cb.dataset.y + 'px';
+  });
+}
+function cropHTML(c, withCap=true) {
+  return `<figure><div class="cropbox" style="--ar:${c.w}/${c.h}" data-x="${c.x}" data-y="${c.y}" data-w="${c.w}">${scene({...c.s, stamp: c.stamp})}</div>${withCap && c.cap ? `<figcaption>${c.cap}</figcaption>` : ""}</figure>`;
+}
+const STATES = [
+  {s:{bg:"light",state:"idle"}, cap:"Not playing: small pill for 10 s, then hidden", t:"Not playing", d:"Small pill for 10 s, then hides."},
+  {s:{bg:"dark",state:"finding"}, cap:"Finding lyrics (only if lookup takes over 0.6 s)", t:"Finding lyrics", d:"Only shown if the lookup is slow."},
+  {s:{bg:"light",state:"none"}, cap:"No lyrics found for the song", t:"No lyrics found", d:"Says which song, hides after 8 s."},
+  {s:{bg:"dark",state:"plain"}, cap:"Lyrics not synced: plain text, scroll to read", t:"Not timed (plain text)", d:"First lines shown; scroll on hover to read on."},
+  {s:{bg:"light",state:"wait"}, cap:"Waiting for Chrome extension", t:"Waiting for Chrome", d:"Stays until the extension connects."},
+  {s:{bg:"dark",state:"error"}, cap:"Lyrics service unreachable (error)", t:"Can't reach lyrics service", d:"Retries on its own every 30 s."}
+];
+const stateCrop = st => ({...st, x:270, y:560, w:900, h:300});
+
+/* contrast table (values computed with the antislop contrast checker) */
+const NUMS = [
+  ["Current line, sung (34 px)", "#FFFFFF", "9.30:1", "8.33:1", "11.25:1", "4.5"],
+  ["Current line, not yet sung (34 px, large text)", "#A9ADB3", "4.13:1", "3.69:1", "4.99:1", "3.0"],
+  ["Next / previous line (17 to 19 px)", "#C9CCD1", "5.78:1", "5.17:1", "6.98:1", "4.5"],
+  ["Mint theme, sung", "#86E3CD", "6.15:1", "5.51:1", "7.43:1", "4.5"],
+  ["Amber theme, sung / Not timed chip", "#FFDC94", "7.05:1", "6.31:1", "8.52:1", "4.5"]
+];
+
+const params = new URLSearchParams(location.search);
+const shot = params.get("shot");
+if (shot) {
+  document.body.classList.add("shot");
+  const box = document.createElement("div");
+  document.body.appendChild(box);
+  if (shot === "overview-ab") {
+    const c = (s) => cropHTML({s, x:288, y:530, w:864, h:300, stamp:false}, false);
+    box.innerHTML = `<div class="ovw"><h1>Lyrics overlay: pick a style</h1><p class="sub">Mockup · dummy data. Invented song and lyrics.</p>
+      <h2><span class="k">A</span>One line, karaoke sweep</h2><p class="what">The line fills white as it is sung. Next line waits small and grey.</p>
+      ${c({bg:"light",style:"A"})}<p class="cap">Over a bright web page</p>${c({bg:"dark",style:"A"})}<p class="cap">Over a dark video</p>
+      <h2><span class="k">B</span>Three-line stack</h2><p class="what">Current line big and white, previous and next dimmed. Lines slide up.</p>
+      ${c({bg:"light",style:"B"})}<p class="cap">Over a bright web page</p>${c({bg:"dark",style:"B"})}<p class="cap">Over a dark video</p>
+      <p class="foot">Both use a dark glass pill so white text passes contrast even over a white page (9.3:1).</p></div>`;
+    box.firstElementChild.querySelectorAll(".cropbox").forEach(cb => cb.style.width = "1080px");
+  } else if (shot === "overview-states") {
+    const one = (s, x, y, w, h, t, d) => `<div class="st1">${cropHTML({s, x, y, w, h, stamp:false}, false)}<h3>${t}</h3><p>${d}</p></div>`;
+    let g = ""; STATES.forEach(st => { g += one(st.s, 340, 590, 760, 250, st.t, st.d); });
+    box.innerHTML = `<div class="ovw"><h1>Lyrics overlay: controls and states</h1><p class="sub">Mockup · dummy data. Invented song and lyrics.</p>
+      <h2 style="margin-top:10px">Controls</h2>
+      ${one({bg:"light",style:"A",hover:"unlocked"}, 290, 580, 860, 260, "Pointer over the lyrics (unlocked)", "Drag handle, lock, text size A&minus; A+, background opacity, close.")}
+      ${one({bg:"light",style:"A",hover:"locked"}, 290, 580, 860, 260, "Locked, Option key held", "Clicks pass through to the page. Holding Option shows Unlock.")}
+      <h2>When there are no lyrics to show</h2>${g}</div>`;
+    box.firstElementChild.querySelectorAll(".cropbox").forEach(cb => { cb.style.width = "1000px"; });
+  } else if (shot === "menu") {
+    const th = params.get("theme") || "light";
+    box.innerHTML = cropHTML({s:{bg: th, style: th === "dark" ? "B" : "A", menu: th}, x:860, y:0, w:580, h:640}, false);
+    box.firstElementChild.querySelector(".cropbox").style.width = "580px";
+  } else if (shot === "crop") {
+    const c = JSON.parse(params.get("c"));
+    box.innerHTML = cropHTML(c, false);
+    box.firstElementChild.querySelector(".cropbox").style.width = c.w + "px";
+  } else {
+    box.innerHTML = scene(JSON.parse(shot));
+  }
+  fitStages();
+} else {
+  document.querySelectorAll(".stage").forEach(st => st.innerHTML = scene(JSON.parse(st.dataset.scene)));
+  document.querySelectorAll("[data-crops]").forEach(el => el.innerHTML = JSON.parse(el.dataset.crops).map(c => cropHTML(c)).join(""));
+  document.getElementById("stateCrops").innerHTML = STATES.map(st => cropHTML(stateCrop(st))).join("");
+  document.getElementById("numRows").innerHTML = NUMS.map(r => `<tr><td>${r[0]}</td><td><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${r[1]};box-shadow:0 0 0 1px rgba(0,0,0,.3);vertical-align:-1px"></span> ${r[1]}</td>${r.slice(2,5).map(v => `<td>${v} <span class="ok">pass</span></td>`).join("")}<td>${r[5]}:1</td></tr>`).join("");
+  fitStages();
+  new ResizeObserver(() => fitStages()).observe(document.body);
+
+  /* theme toggle for the doc page */
+  const tb = document.getElementById("themeBtn");
+  const setTheme = d => { document.documentElement.dataset.theme = d ? "dark" : "light"; tb.setAttribute("aria-pressed", d); tb.textContent = d ? "Light page" : "Dark page"; };
+  const q = params.get("theme"); setTheme(q ? q === "dark" : matchMedia("(prefers-color-scheme: dark)").matches);
+  tb.addEventListener("click", () => setTheme(document.documentElement.dataset.theme !== "dark"));
+
+  /* Play preview: steps through the dummy lines with fake timings */
+  const timers = {};
+  document.querySelectorAll("[data-play]").forEach(btn => btn.addEventListener("click", () => {
+    const style = btn.dataset.play, on = btn.getAttribute("aria-pressed") !== "true";
+    btn.setAttribute("aria-pressed", on); btn.textContent = (on ? "Stop preview of " : "Play preview of ") + style;
+    cancelAnimationFrame(timers[style]);
+    const pills = [...document.querySelectorAll(`.stage .ov.${style} .pill`)];
+    if (!on) return;
+    const LEN = 2600, t0 = performance.now();
+    const tick = now => {
+      const el = now - t0, i = Math.floor(el / LEN) % (LYR.length - 1), f = (el % LEN) / LEN;
+      pills.forEach(p => {
+        if (style === "A") {
+          p.querySelector(".base").textContent = LYR[i]; p.querySelector(".fill").textContent = LYR[i];
+          p.querySelector(".cur").style.setProperty("--p", (f * 100).toFixed(1) + "%");
+          p.querySelector(".nxt").textContent = LYR[i + 1] || "";
+        } else {
+          p.querySelector(".prev").textContent = LYR[i - 1] || " ";
+          p.querySelector(".now").textContent = LYR[i]; p.querySelector(".next").textContent = LYR[i + 1] || "";
+        }
+      });
+      timers[style] = requestAnimationFrame(tick);
+    };
+    timers[style] = requestAnimationFrame(tick);
+  }));
+}
+</script>
+</body>
+</html>
