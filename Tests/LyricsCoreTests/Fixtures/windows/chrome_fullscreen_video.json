@@ -1,0 +1,7 @@
+{"note": "Chrome (pid 700) playing a video full screen on a 1512x982 built-in display. Menu bar and Dock layers also listed.",
+ "frontmostPID": 700,
+ "windows": [
+  {"kCGWindowOwnerPID": 700, "kCGWindowLayer": 0, "kCGWindowBounds": {"X": 0, "Y": 0, "Width": 1512, "Height": 982}},
+  {"kCGWindowOwnerPID": 120, "kCGWindowLayer": 25, "kCGWindowBounds": {"X": 0, "Y": 0, "Width": 1512, "Height": 33}},
+  {"kCGWindowOwnerPID": 130, "kCGWindowLayer": 20, "kCGWindowBounds": {"X": 0, "Y": 900, "Width": 1512, "Height": 82}}
+ ]}

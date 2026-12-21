@@ -1,8 +1,18 @@
 import AppKit
 import LyricsCore
 
-/// The menu-bar item: now playing, the reader status line, version and Quit (spec 8; settings come in T7).
+/// The menu-bar item: now playing, the reader status line, Show lyrics, Lock in place, Move to default
+/// position, version and Quit (spec 8; the other settings come in T7).
 final class StatusMenu: NSObject {
+    /// Set by the app delegate.
+    var onToggleShown: (() -> Void)?
+    var onToggleLocked: (() -> Void)?
+    var onMoveToDefault: (() -> Void)?
+
+    private let showItem = NSMenuItem(title: "Show lyrics", action: #selector(toggleShown), keyEquivalent: "")
+    private let lockItem = NSMenuItem(title: "Lock in place (click-through)", action: #selector(toggleLocked),
+                                      keyEquivalent: "")
+
     private let statusItem: NSStatusItem
     private let titleRow = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let artistRow = NSMenuItem(title: "", action: nil, keyEquivalent: "")
@@ -24,6 +34,18 @@ final class StatusMenu: NSObject {
             menu.addItem(row)
         }
         menu.addItem(.separator())
+        for (item, shortcut) in [(showItem, HotKeys.showHide), (lockItem, HotKeys.lock)] {
+            item.target = self
+            item.keyEquivalent = shortcut.keyEquivalent
+            item.keyEquivalentModifierMask = shortcut.cocoaModifiers
+            menu.addItem(item)
+        }
+        menu.addItem(.separator())
+        let moveItem = NSMenuItem(title: "Move to default position", action: #selector(moveToDefault),
+                                  keyEquivalent: "")
+        moveItem.target = self
+        menu.addItem(moveItem)
+        menu.addItem(.separator())
         let versionItem = NSMenuItem(title: "LyricsKu \(version)", action: nil, keyEquivalent: "")
         versionItem.isEnabled = false
         menu.addItem(versionItem)
@@ -38,6 +60,18 @@ final class StatusMenu: NSObject {
         statusItem.menu = menu
         update(.chromeNotRunning)
     }
+
+    func setShown(_ shown: Bool) {
+        showItem.state = shown ? .on : .off
+    }
+
+    func setLocked(_ locked: Bool) {
+        lockItem.state = locked ? .on : .off
+    }
+
+    @objc private func toggleShown() { onToggleShown?() }
+    @objc private func toggleLocked() { onToggleLocked?() }
+    @objc private func moveToDefault() { onMoveToDefault?() }
 
     /// Main thread. Shows the song (title bold, then artist) and the status line with a dot.
     func update(_ status: ReaderStatus) {

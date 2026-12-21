@@ -1,0 +1,6 @@
+{"note": "Chrome full screen on a second 1920x1080 display placed to the right of the 1512x982 main display.",
+ "frontmostPID": 700,
+ "windows": [
+  {"kCGWindowOwnerPID": 700, "kCGWindowLayer": 0, "kCGWindowBounds": {"X": 1512, "Y": 0, "Width": 1920, "Height": 1080}},
+  {"kCGWindowOwnerPID": 410, "kCGWindowLayer": 0, "kCGWindowBounds": {"X": 120, "Y": 80, "Width": 900, "Height": 600}}
+ ]}

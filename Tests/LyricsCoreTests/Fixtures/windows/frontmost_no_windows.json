@@ -1,0 +1,5 @@
+{"note": "The frontmost app (pid 900) has no windows; another app has a screen-sized window.",
+ "frontmostPID": 900,
+ "windows": [
+  {"kCGWindowOwnerPID": 700, "kCGWindowLayer": 0, "kCGWindowBounds": {"X": 0, "Y": 0, "Width": 1512, "Height": 982}}
+ ]}

@@ -1,0 +1,6 @@
+{"note": "The frontmost app owns a screen-sized window, but on a non-zero layer (an overlay, not full screen). One entry has no bounds and is skipped.",
+ "frontmostPID": 700,
+ "windows": [
+  {"kCGWindowOwnerPID": 700, "kCGWindowLayer": 3, "kCGWindowBounds": {"X": 0, "Y": 0, "Width": 1512, "Height": 982}},
+  {"kCGWindowOwnerPID": 700, "kCGWindowLayer": 0}
+ ]}

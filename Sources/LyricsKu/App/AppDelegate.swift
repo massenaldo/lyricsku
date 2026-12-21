@@ -6,7 +6,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusMenu: StatusMenu?
     private var reader: ChromeReader?
     private var model: AppModel?
-    private var panel: OverlayPanel?
+    private var overlay: OverlayController?
+    private var hotKeys: HotKeys?
     private var cancellables: Set<AnyCancellable> = []
 
     static var appVersion: String {
@@ -34,17 +35,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let model = AppModel(service: service, offsets: OffsetStore())
         self.model = model
 
-        let panel = OverlayPanel(model: model)
-        panel.placeAtDefaultSpot(
-            maxPillWidth: model.maxPillWidth,
-            pillHeight: ReelLayout.pillHeight(hoverAmount: 0, size: model.textSize)
-        )
-        self.panel = panel
-        model.$display
-            .map { $0 != nil }
-            .removeDuplicates()
-            .sink { [weak panel] visible in visible ? panel?.show() : panel?.hide() }
-            .store(in: &cancellables)
+        let overlay = OverlayController(model: model)
+        self.overlay = overlay
+
+        // Menu items and global shortcuts (Carbon, no permission needed).
+        menu.onToggleShown = { [weak overlay] in overlay?.toggleShown() }
+        menu.onToggleLocked = { [weak overlay] in overlay?.toggleLocked() }
+        menu.onMoveToDefault = { [weak overlay] in overlay?.moveToDefaultPosition() }
+        model.$overlayEnabled.sink { [weak menu] in menu?.setShown($0) }.store(in: &cancellables)
+        model.$isLocked.sink { [weak menu] in menu?.setLocked($0) }.store(in: &cancellables)
+        let hotKeys = HotKeys()
+        hotKeys.register(HotKeys.showHide) { [weak overlay] in overlay?.toggleShown() }
+        hotKeys.register(HotKeys.lock) { [weak overlay] in overlay?.toggleLocked() }
+        self.hotKeys = hotKeys
 
         guard let snippet = ChromeReader.loadSnippet() else {
             Log.shared.error("snippet.js missing from the app bundle")

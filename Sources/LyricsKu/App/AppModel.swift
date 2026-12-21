@@ -25,9 +25,82 @@ final class AppModel: ObservableObject {
     @Published private(set) var reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     /// Bumped when the position jumps while paused, so the frozen pill redraws once.
     @Published private(set) var pausedRevision = 0
-    @Published var textSize: Double = 30
-    @Published var glassOpacity: Double = 0.78
     @Published private(set) var maxPillWidth: CGFloat = 820
+
+    // MARK: Overlay preferences (spec 6.5, 7), kept in UserDefaults
+
+    static let textSizeRange: ClosedRange<Double> = 22...56
+    static let textSizeStep = 2.0
+    static let glassOpacityRange: ClosedRange<Double> = 0...1
+
+    @Published var textSize: Double {
+        didSet {
+            let clamped = min(max(textSize, Self.textSizeRange.lowerBound), Self.textSizeRange.upperBound)
+            if clamped != textSize { textSize = clamped; return }
+            defaults.set(textSize, forKey: Keys.textSize)
+            updateMaxWidth()
+        }
+    }
+    @Published var glassOpacity: Double {
+        didSet {
+            let clamped = min(max(glassOpacity, Self.glassOpacityRange.lowerBound), Self.glassOpacityRange.upperBound)
+            if clamped != glassOpacity { glassOpacity = clamped; return }
+            defaults.set(glassOpacity, forKey: Keys.glassOpacity)
+        }
+    }
+    /// Click-through, no hover strip.
+    @Published var isLocked: Bool {
+        didSet { defaults.set(isLocked, forKey: Keys.locked) }
+    }
+    /// The close button and "Show lyrics" turn this off and on.
+    @Published var overlayEnabled: Bool {
+        didSet { defaults.set(overlayEnabled, forKey: Keys.showLyrics) }
+    }
+
+    // MARK: Hover state (set by the mouse tracker)
+
+    /// Unlocked and the mouse is over the pill or the strip: 3-line pill + hover strip.
+    @Published private(set) var isHovered = false
+    /// Locked, the mouse is over the pill and Option is held: only the Unlock button shows.
+    @Published private(set) var isOptionUnlocking = false
+    /// When the hover changed, for the 250 ms grow/shrink.
+    private(set) var hoverChangedAt: Double = -10
+    /// True for the 250 ms after a hover change, so the pill redraws while paused.
+    @Published private(set) var isHoverAnimating = false
+    static let hoverDuration = 0.25
+
+    func setHover(_ hovered: Bool, optionUnlocking: Bool) {
+        if hovered != isHovered {
+            let now = ProcessInfo.processInfo.systemUptime
+            // Reverse from wherever the running animation is.
+            let current = hoverAmount(at: now)
+            isHovered = hovered
+            hoverChangedAt = now - Self.hoverDuration * (hovered ? current : 1 - current)
+            isHoverAnimating = true
+            hoverAnimationEnd?.cancel()
+            let work = DispatchWorkItem { [weak self] in self?.isHoverAnimating = false }
+            hoverAnimationEnd = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.hoverDuration + 0.05, execute: work)
+        }
+        setIfChanged(\.isOptionUnlocking, optionUnlocking)
+    }
+
+    /// 0 = 2-line pill, 1 = 3-line hover pill, eased over 250 ms.
+    func hoverAmount(at now: Double) -> Double {
+        let t = min(1, max(0, (now - hoverChangedAt) / Self.hoverDuration))
+        let eased = SoftRoll.eased(t)
+        return isHovered ? eased : 1 - eased
+    }
+
+    private var hoverAnimationEnd: DispatchWorkItem?
+    private let defaults: UserDefaults
+
+    private enum Keys {
+        static let textSize = "textSize"
+        static let glassOpacity = "glassOpacity"
+        static let locked = "lockedInPlace"
+        static let showLyrics = "showLyrics"
+    }
 
     /// Owned here (not `@State`), so the transition survives view updates.
     let reelAnimator = ReelAnimator()
@@ -49,9 +122,16 @@ final class AppModel: ObservableObject {
     private var readerAllowsShowing = false
     private var observers: [NSObjectProtocol] = []
 
-    init(service: LyricsService, offsets: OffsetStore) {
+    init(service: LyricsService, offsets: OffsetStore, defaults: UserDefaults = .standard) {
         self.service = service
         self.offsets = offsets
+        self.defaults = defaults
+        let size = defaults.object(forKey: Keys.textSize) as? Double ?? ReelLayout.baseTextSize
+        textSize = min(max(size, Self.textSizeRange.lowerBound), Self.textSizeRange.upperBound)
+        let opacity = defaults.object(forKey: Keys.glassOpacity) as? Double ?? 0.78
+        glassOpacity = min(max(opacity, Self.glassOpacityRange.lowerBound), Self.glassOpacityRange.upperBound)
+        isLocked = defaults.bool(forKey: Keys.locked)
+        overlayEnabled = defaults.object(forKey: Keys.showLyrics) as? Bool ?? true
         observers.append(NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: .main
         ) { [weak self] _ in
@@ -68,7 +148,19 @@ final class AppModel: ObservableObject {
 
     func updateMaxWidth() {
         let screen = NSScreen.main?.visibleFrame.width ?? 1440
-        maxPillWidth = PillMetrics.maxPillWidth(textSize: textSize, screenWidth: screen)
+        setIfChanged(\.maxPillWidth, PillMetrics.maxPillWidth(textSize: textSize, screenWidth: screen))
+    }
+
+    /// The pill's width now (for the mouse tracker's hit test).
+    func currentPillWidth(at now: Double) -> CGFloat {
+        guard let display else { return 0 }
+        let index = display.timeline.index(at: position(at: now))
+        return PillMetrics.width(lines: display.timeline.lines, current: index,
+                                 textSize: textSize, maxWidth: maxPillWidth)
+    }
+
+    func stepTextSize(_ direction: Double) {
+        textSize += direction * Self.textSizeStep
     }
 
     // MARK: Reader input

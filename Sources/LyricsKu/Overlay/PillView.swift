@@ -143,14 +143,15 @@ final class ReelAnimator {
     }
 }
 
-/// The live pill: draws at up to 60 fps only while playing; nothing redraws while paused or hidden.
+/// The live pill: draws at up to 60 fps only while playing (or for the 250 ms hover grow/shrink);
+/// nothing redraws while paused or hidden.
 struct PillView: View {
     @ObservedObject var model: AppModel
     private var animator: ReelAnimator { model.reelAnimator }
 
     var body: some View {
         if let lyrics = model.display {
-            TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !model.isPlaying)) { _ in
+            TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !model.isPlaying && !model.isHoverAnimating)) { _ in
                 PillContent(frame: frame(for: lyrics))
             }
         }
@@ -170,6 +171,7 @@ struct PillView: View {
             kind: step.kind,
             progress: step.progress,
             currentFill: fill,
+            hoverAmount: model.hoverAmount(at: now),
             textSize: model.textSize,
             glassOpacity: model.glassOpacity,
             maxPillWidth: model.maxPillWidth

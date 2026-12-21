@@ -23,6 +23,7 @@ enum SnapshotRenderer {
     struct Shot {
         var name: String
         var frame: PillFrame
+        var chrome: OverlayChrome = .none
     }
 
     static var shots: [Shot] {
@@ -40,6 +41,17 @@ enum SnapshotRenderer {
             name: "hover-1.00",
             frame: PillFrame(lines: lines, currentIndex: 1, currentFill: 0.45, hoverAmount: 1)
         ))
+        // Compare with docs/design/png/05-hover-unlocked.png and 06-hover-locked-option.png.
+        out.append(Shot(
+            name: "hover-unlocked",
+            frame: PillFrame(lines: lines, currentIndex: 1, currentFill: 0.45, hoverAmount: 1),
+            chrome: .strip
+        ))
+        out.append(Shot(
+            name: "locked-option",
+            frame: PillFrame(lines: lines, currentIndex: 1, currentFill: 0.45),
+            chrome: .unlock
+        ))
         out.append(Shot(
             name: "before-first-line",
             frame: PillFrame(lines: lines, currentIndex: nil)
@@ -55,8 +67,13 @@ enum SnapshotRenderer {
             var count = 0
             for background in backgrounds {
                 for shot in shots {
-                    let view = PillContent(frame: shot.frame, glass: .flat)
-                        .padding(40)
+                    let view = OverlayStack(chrome: shot.chrome, opacity: shot.frame.glassOpacity,
+                                            actions: OverlayActions(), mode: .flat) {
+                        PillContent(frame: shot.frame, glass: .flat)
+                    }
+                        .padding(.horizontal, 40)
+                        .padding(.top, shot.chrome == .none ? 40 - OverlayPanel.chromeArea : 24)
+                        .padding(.bottom, 40)
                         .background(background.color)
                     let renderer = ImageRenderer(content: view)
                     renderer.scale = 2

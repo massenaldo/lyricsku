@@ -11,7 +11,7 @@ struct GlassBackground: View {
     }
 
     var cornerRadius: CGFloat = 18
-    /// 0.75...0.95. Changes the glass only, never the text.
+    /// 0 (no background, text only) ... 1 (solid). Changes the glass only, never the text.
     var opacity: Double = 0.78
     var mode: Mode = .blur
 
@@ -19,15 +19,17 @@ struct GlassBackground: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        // Below 50% the blur, edge and shadow fade out too, so 0% leaves only the text.
+        let body = min(1, max(0, opacity) / 0.5)
         ZStack {
-            if mode == .blur {
-                VisualEffectBlur()
+            if mode == .blur, body > 0 {
+                VisualEffectBlur().opacity(body)
             }
             Self.tint.opacity(opacity)
         }
         .clipShape(shape)
-        .overlay(shape.strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
-        .shadow(color: .black.opacity(0.28), radius: 16, x: 0, y: 10) // CSS 0 10 32 ≈ radius 16
+        .overlay(shape.strokeBorder(Color.white.opacity(0.10 * body), lineWidth: 1))
+        .shadow(color: .black.opacity(0.28 * body), radius: 16, x: 0, y: 10) // CSS 0 10 32 ≈ radius 16
     }
 }
 

@@ -1,0 +1,6 @@
+{"note": "Chrome zoomed to fill the screen but not full screen: it starts below the 33 pt menu bar.",
+ "frontmostPID": 700,
+ "windows": [
+  {"kCGWindowOwnerPID": 700, "kCGWindowLayer": 0, "kCGWindowBounds": {"X": 0, "Y": 33, "Width": 1512, "Height": 949}},
+  {"kCGWindowOwnerPID": 120, "kCGWindowLayer": 25, "kCGWindowBounds": {"X": 0, "Y": 0, "Width": 1512, "Height": 33}}
+ ]}
