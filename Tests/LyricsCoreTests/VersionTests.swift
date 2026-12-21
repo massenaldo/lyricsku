@@ -3,13 +3,13 @@ import XCTest
 
 final class VersionTests: XCTestCase {
     func testVersionString() {
-        XCTAssertEqual(LyricsKuInfo.version, "0.0.1")
+        XCTAssertEqual(LyricsKuInfo.version, "0.1.0")
     }
 
     func testDefaultUserAgent() {
         XCTAssertEqual(
             LyricsKuInfo.userAgent(),
-            "LyricsKu/0.0.1 (https://github.com/massenaldo/lyricsku)"
+            "LyricsKu/0.1.0 (https://github.com/massenaldo/lyricsku)"
         )
     }
 

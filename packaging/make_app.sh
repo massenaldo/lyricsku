@@ -1,12 +1,19 @@
 #!/usr/bin/env bash
 # Build LyricsKu.app (arm64), ad-hoc sign it, verify the signature, zip it (spec 9).
 # Runs in CI and on the owner's Mac:  ./packaging/make_app.sh  [output dir, default: dist]
+# The version comes from packaging/Info.plist, or from $VERSION (the release job passes the tag, e.g. v0.1.0).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${1:-$ROOT/dist}"
 PLIST="$ROOT/packaging/Info.plist"
-VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$PLIST")"
+PLIST_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$PLIST")"
+VERSION="${VERSION:-$PLIST_VERSION}"
+VERSION="${VERSION#v}"
+if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  echo "Version must look like 1.2.3 (got '$VERSION')" >&2
+  exit 1
+fi
 APP="$OUT/LyricsKu.app"
 ZIP_NAME="LyricsKu-$VERSION-arm64.zip"
 
@@ -19,10 +26,8 @@ rm -rf "$APP" "$OUT/$ZIP_NAME" "$OUT/SHA256SUMS.txt"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/LyricsKu" "$APP/Contents/MacOS/LyricsKu"
 cp "$PLIST" "$APP/Contents/Info.plist"
-# snippet.js arrives in T4; copy it once it exists.
-if [[ -f "$ROOT/Sources/LyricsKu/Chrome/snippet.js" ]]; then
-  cp "$ROOT/Sources/LyricsKu/Chrome/snippet.js" "$APP/Contents/Resources/snippet.js"
-fi
+/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP/Contents/Info.plist"
+cp "$ROOT/Sources/LyricsKu/Chrome/snippet.js" "$APP/Contents/Resources/snippet.js"
 
 echo "Architectures: $(lipo -archs "$APP/Contents/MacOS/LyricsKu")"
 
