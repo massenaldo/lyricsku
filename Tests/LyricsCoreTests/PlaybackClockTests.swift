@@ -114,4 +114,87 @@ final class PlaybackClockTests: XCTestCase {
         XCTAssertEqual(c.position(at: 1), 0)
         XCTAssertTrue(c.update(snap(pos: 5), at: 2).songChanged)
     }
+
+    // MARK: Song time inside YouTube Music's continuous stream (spec 3.5)
+
+    /// A song that starts at 618.4 s of the stream. The player bar reports floor(song seconds).
+    func streamSnap(stream: Double, playing: Bool = true, title: String = "Midnight Signal",
+                    start: Double = 618.4, dur: Double = 252) -> PlayerSnapshot {
+        PlayerSnapshot(title: title, artist: "Dummy Artist", duration: dur,
+                       position: (stream - start).rounded(.down), streamTime: stream, isPlaying: playing)
+    }
+
+    func testFirstStreamSampleIsWithinHalfASecond() {
+        var c = PlaybackClock()
+        c.update(streamSnap(stream: 771.2), at: 0)
+        XCTAssertEqual(c.position(at: 0), 771.2 - 618.4, accuracy: 0.5)
+    }
+
+    func testStreamSamplesNarrowToPrecisePosition() {
+        var c = PlaybackClock()
+        // Polls every 0.4 s land at different fractions of a second, so the interval narrows.
+        var t = 0.0
+        for stream in stride(from: 771.03, to: 776.0, by: 0.4) {
+            c.update(streamSnap(stream: stream), at: t)
+            t += 0.4
+        }
+        let width = (c.streamStart?.upperBound ?? 9) - (c.streamStart?.lowerBound ?? 0)
+        // Even 0.4 s polls hit 5 phases of a second: at most 0.2 s wide, plus the bar-lag allowance.
+        XCTAssertLessThan(width, 0.2 + PlaybackClock.barLag + 0.01)
+        XCTAssertEqual(c.position(at: t - 0.4), (775.83 - 618.4), accuracy: 0.26)
+    }
+
+    func testNarrowingIsNotASeek() {
+        var c = PlaybackClock()
+        var t = 0.0
+        for stream in stride(from: 771.03, to: 776.0, by: 0.4) {
+            XCTAssertFalse(c.update(streamSnap(stream: stream), at: t).seeked)
+            t += 0.4
+        }
+    }
+
+    func testNextSongInStreamRestartsTheInterval() {
+        var c = PlaybackClock()
+        c.update(streamSnap(stream: 869.0), at: 0)
+        let e = c.update(streamSnap(stream: 871.0, title: "Neon Rain", start: 870.1, dur: 210), at: 2)
+        XCTAssertTrue(e.songChanged)
+        XCTAssertEqual(c.position(at: 2), 0.9, accuracy: 0.5)
+    }
+
+    func testSeekWithinSongKeepsTheSameStart() {
+        var c = PlaybackClock()
+        c.update(streamSnap(stream: 700.3), at: 0)
+        let e = c.update(streamSnap(stream: 760.3), at: 0.4)
+        XCTAssertTrue(e.seeked)
+        XCTAssertEqual(c.position(at: 0.4), 141.9, accuracy: 0.5)
+    }
+
+    func testStreamTimeDurationIsTheSong() {
+        var c = PlaybackClock()
+        c.update(streamSnap(stream: 771.2), at: 0)
+        XCTAssertEqual(c.snapshot?.duration, 252)
+        XCTAssertTrue(c.isReadyForLookup(at: 0))
+    }
+
+    /// Real samples from the owner's Mac: the bar's seconds lag the video a little, so raw intervals
+    /// disagree by ~0.05 s. That must not read as a seek.
+    func testLaggingPlayerBarIsNotASeek() {
+        let samples: [(Double, Double)] = [
+            (1027.092607, 156), (1027.592289, 157), (1028.045065, 157), (1028.498207, 158),
+            (1028.94455, 158), (1029.395008, 159), (1029.845625, 159), (1030.458788, 160),
+            (1030.905484, 160), (1031.359096, 161), (1031.807479, 161), (1032.259762, 161),
+            (1032.709101, 162), (1033.159127, 162), (1033.771276, 163), (1034.209144, 164),
+            (1034.6592, 164), (1035.108382, 164), (1035.561364, 165),
+        ]
+        var c = PlaybackClock()
+        var t = 0.0
+        for (stream, spos) in samples {
+            let snap = PlayerSnapshot(title: "Midnight Signal", artist: "Dummy Artist", duration: 252,
+                                      position: spos, streamTime: stream, isPlaying: true)
+            XCTAssertFalse(c.update(snap, at: t).seeked, "at stream \(stream)")
+            t += 0.45
+        }
+        // The song started at about 870.2 s of the stream.
+        XCTAssertEqual(c.position(at: t - 0.45), 1035.561364 - 870.2, accuracy: 0.2)
+    }
 }

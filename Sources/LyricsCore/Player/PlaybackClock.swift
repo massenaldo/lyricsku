@@ -4,6 +4,8 @@ import Foundation
 /// Pure: every time is monotonic seconds passed in by the caller.
 public struct PlaybackClock: Sendable {
     public static let seekThreshold = 0.5
+    /// The player bar's seconds trail the video by up to about this much (seen on the owner's Mac).
+    public static let barLag = 0.3
     public static let durationWait = 2.0
 
     public struct Events: Equatable, Sendable {
@@ -14,6 +16,8 @@ public struct PlaybackClock: Sendable {
     public private(set) var snapshot: PlayerSnapshot?
     private var receivedAt: Double = 0
     public private(set) var songStartedAt: Double?
+    /// Where the current song starts inside the stream: `(low, high]`, narrowed with each snapshot.
+    public private(set) var streamStart: ClosedRange<Double>?
 
     public init() {}
 
@@ -31,8 +35,10 @@ public struct PlaybackClock: Sendable {
     }
 
     @discardableResult
-    public mutating func update(_ new: PlayerSnapshot, at now: Double) -> Events {
+    public mutating func update(_ incoming: PlayerSnapshot, at now: Double) -> Events {
         var events = Events()
+        let sameSong = snapshot.map { !Self.isNewSong(old: $0, new: incoming) } ?? false
+        let new = refine(incoming, sameSong: sameSong)
         if let old = snapshot, !Self.isNewSong(old: old, new: new) {
             let predicted = position(at: now)
             if abs(new.position - predicted) > Self.seekThreshold {
@@ -61,7 +67,30 @@ public struct PlaybackClock: Sendable {
         return s.duration > 0 || now - start >= Self.durationWait
     }
 
+    /// Narrows the song's start inside the stream and replaces the whole-second position with
+    /// `streamTime − start` (spec 3.5). Snapshots without a stream time pass through unchanged.
+    mutating func refine(_ s: PlayerSnapshot, sameSong: Bool) -> PlayerSnapshot {
+        guard let stream = s.streamTime else {
+            streamStart = nil
+            return s
+        }
+        // spos is floor(song position − lag) with lag in [0, barLag],
+        // so start ∈ (stream − spos − 1 − barLag, stream − spos].
+        let sample = (stream - s.position - 1 - Self.barLag)...(stream - s.position)
+        if sameSong, let known = streamStart, known.overlaps(sample) {
+            streamStart = max(known.lowerBound, sample.lowerBound)...min(known.upperBound, sample.upperBound)
+        } else {
+            streamStart = sample
+        }
+        var out = s
+        let start = (streamStart!.lowerBound + streamStart!.upperBound) / 2
+        out.position = max(0, stream - start)
+        if out.duration > 0 { out.position = min(out.position, out.duration) }
+        return out
+    }
+
     public mutating func reset() {
+        streamStart = nil
         snapshot = nil
         songStartedAt = nil
     }

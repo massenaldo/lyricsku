@@ -5,19 +5,24 @@ public struct PlayerSnapshot: Equatable, Sendable {
     public var title: String
     public var artist: String
     public var album: String
-    /// Seconds; 0 while loading.
+    /// Song length in seconds; 0 while loading.
     public var duration: Double
+    /// Song position in seconds: the player bar's whole seconds when present, else the video time.
     public var position: Double
+    /// The video element's time within YouTube Music's continuous stream, when the player bar gave the
+    /// song's own seconds. `PlaybackClock` uses it to make the position precise (spec 3.5).
+    public var streamTime: Double?
     public var isPlaying: Bool
     public var isAd: Bool
 
     public init(title: String, artist: String, album: String = "", duration: Double, position: Double,
-                isPlaying: Bool, isAd: Bool = false) {
+                streamTime: Double? = nil, isPlaying: Bool, isAd: Bool = false) {
         self.title = title
         self.artist = artist
         self.album = album
         self.duration = duration
         self.position = position
+        self.streamTime = streamTime
         self.isPlaying = isPlaying
         self.isAd = isAd
     }
@@ -48,6 +53,8 @@ public struct PlayerSnapshot: Equatable, Sendable {
         var byline: String?
         var dur: Double?
         var pos: Double?
+        var spos: Double?
+        var sdur: Double?
         var playing: Bool?
         var ad: Bool?
         var err: String?
@@ -68,12 +75,16 @@ public struct PlayerSnapshot: Equatable, Sendable {
             artist = fromByline.artist
             if album.isEmpty { album = fromByline.album }
         }
+        // The player bar's song time wins over the stream's video time (spec 3.4).
+        let songSeconds = raw.spos.flatMap { $0.isFinite && $0 >= 0 ? $0 : nil }
+        let songLength = raw.sdur.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
         return .snapshot(PlayerSnapshot(
             title: clean(raw.title ?? ""),
             artist: artist,
             album: album,
-            duration: finite(raw.dur),
-            position: finite(raw.pos),
+            duration: songLength ?? finite(raw.dur),
+            position: songSeconds ?? finite(raw.pos),
+            streamTime: songSeconds == nil ? nil : finite(raw.pos),
             isPlaying: raw.playing ?? false,
             isAd: raw.ad ?? false
         ))

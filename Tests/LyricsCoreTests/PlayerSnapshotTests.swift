@@ -98,6 +98,27 @@ final class PlayerSnapshotTests: XCTestCase {
         XCTAssertEqual(s.position, 0)
     }
 
+    func testPlayerBarSongTimeWinsOverStreamTime() throws {
+        let s = try parsed("stream_time")
+        XCTAssertEqual(s.duration, 252)
+        XCTAssertEqual(s.position, 153)
+        XCTAssertEqual(s.streamTime ?? 0, 772.136886, accuracy: 1e-9)
+        XCTAssertEqual(s.song.duration, 252)
+    }
+
+    func testNoProgressBarFallsBackToVideo() throws {
+        let s = try parsed("no_progress_bar")
+        XCTAssertEqual(s.duration, 200.5, accuracy: 1e-9)
+        XCTAssertEqual(s.position, 42.25, accuracy: 1e-9)
+        XCTAssertNil(s.streamTime)
+    }
+
+    func testOldSnippetShapeStillParses() throws {
+        let s = try parsed("normal") // no spos/sdur fields
+        XCTAssertNil(s.streamTime)
+        XCTAssertEqual(s.position, 42.5, accuracy: 1e-9)
+    }
+
     func testSnippetMatchesAppCopyByteForByte() throws {
         let fixture = try Data(contentsOf: fixtureURL("snippet.js"))
         let app = try Data(contentsOf: fixtureURL("../../../Sources/LyricsKu/Chrome/snippet.js"))
@@ -107,7 +128,7 @@ final class PlayerSnapshotTests: XCTestCase {
 
     func testSnippetReturnsTheFieldsTheParserReads() throws {
         let snippet = try String(contentsOf: fixtureURL("snippet.js"), encoding: .utf8)
-        for field in ["v: 1", "title:", "artist:", "album:", "byline:", "dur:", "pos:", "playing:", "ad:", "err:"] {
+        for field in ["v: 1", "title:", "artist:", "album:", "byline:", "dur:", "pos:", "spos:", "sdur:", "playing:", "ad:", "err:"] {
             XCTAssertTrue(snippet.contains(field), field)
         }
     }
