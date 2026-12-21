@@ -16,7 +16,8 @@ let package = Package(
         .executableTarget(
             name: "LyricsKu",
             dependencies: ["LyricsCore"],
-            path: "Sources/LyricsKu"
+            path: "Sources/LyricsKu",
+            resources: [.copy("Chrome/snippet.js")]
         ),
         .testTarget(
             name: "LyricsCoreTests",

@@ -1,8 +1,12 @@
 import AppKit
+import LyricsCore
 
-/// The menu-bar item. T1: icon, version line and Quit only.
+/// The menu-bar item: now playing, the reader status line, version and Quit (spec 8; settings come in T7).
 final class StatusMenu: NSObject {
     private let statusItem: NSStatusItem
+    private let titleRow = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    private let artistRow = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    private let statusRow = NSMenuItem(title: "", action: nil, keyEquivalent: "")
 
     init(version: String) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -14,6 +18,12 @@ final class StatusMenu: NSObject {
         }
 
         let menu = NSMenu()
+        menu.autoenablesItems = false
+        for row in [titleRow, artistRow, statusRow] {
+            row.isEnabled = true // info rows: no action, but drawn in the normal text colour
+            menu.addItem(row)
+        }
+        menu.addItem(.separator())
         let versionItem = NSMenuItem(title: "LyricsKu \(version)", action: nil, keyEquivalent: "")
         versionItem.isEnabled = false
         menu.addItem(versionItem)
@@ -26,6 +36,35 @@ final class StatusMenu: NSObject {
         quit.keyEquivalentModifierMask = [.command]
         menu.addItem(quit)
         statusItem.menu = menu
+        update(.chromeNotRunning)
+    }
+
+    /// Main thread. Shows the song (title bold, then artist) and the status line with a dot.
+    func update(_ status: ReaderStatus) {
+        let snapshot = status.snapshot.flatMap { $0.title.isEmpty ? nil : $0 }
+        titleRow.isHidden = snapshot == nil
+        artistRow.isHidden = snapshot?.artist.isEmpty ?? true
+        if let snapshot {
+            let bold = NSFont.boldSystemFont(ofSize: NSFont.systemFontSize)
+            titleRow.attributedTitle = NSAttributedString(string: snapshot.title, attributes: [.font: bold])
+            artistRow.title = snapshot.artist
+        }
+
+        let connected: Bool
+        switch status {
+        case .ok, .ad: connected = true
+        default: connected = false
+        }
+        let line = NSMutableAttributedString(
+            string: "● ",
+            attributes: [.foregroundColor: connected ? NSColor.systemGreen : NSColor.systemGray]
+        )
+        line.append(NSAttributedString(
+            string: status.menuLine,
+            attributes: [.font: NSFont.menuFont(ofSize: NSFont.smallSystemFontSize),
+                         .foregroundColor: NSColor.secondaryLabelColor]
+        ))
+        statusRow.attributedTitle = line
     }
 
     /// Placeholder icon: three bars drawn as a template image, so it follows light/dark mode.
