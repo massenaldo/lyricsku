@@ -1,0 +1,4 @@
+[
+  {"id":301,"trackName":"Slow Motion","artistName":"Dummy Artist","duration":150.0,"instrumental":false,"plainLyrics":"Synced but too far","syncedLyrics":"[00:01.00] Too far"},
+  {"id":302,"trackName":"Slow Motion","artistName":"Dummy Artist","duration":121.0,"instrumental":false,"plainLyrics":"Plain in range","syncedLyrics":null}
+]

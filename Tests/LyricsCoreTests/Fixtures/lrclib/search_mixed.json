@@ -1,0 +1,7 @@
+[
+  {"id":201,"trackName":"Neon Rain","artistName":"Dummy Artist","duration":240.0,"instrumental":false,"plainLyrics":"Far off","syncedLyrics":"[00:01.00] Far off duration"},
+  {"id":202,"trackName":"Neon Rain","artistName":"Dummy Artist","duration":211.0,"instrumental":false,"plainLyrics":"Plain close","syncedLyrics":null},
+  {"id":203,"trackName":"Neon Rain","artistName":"Dummy Artist","duration":212.5,"instrumental":false,"plainLyrics":"Synced in range","syncedLyrics":"[00:01.00] Synced in range"},
+  {"id":204,"trackName":"Neon Rain","artistName":"Dummy Artist","duration":210.5,"instrumental":false,"plainLyrics":"Synced closest","syncedLyrics":"[00:01.00] Synced closest"},
+  {"id":205,"trackName":"Neon Rain","artistName":"Dummy Artist","duration":210.0,"instrumental":false,"plainLyrics":null,"syncedLyrics":null}
+]
