@@ -1,9 +1,14 @@
 import AppKit
 import LyricsCore
+import SwiftUI
 
-/// The menu-bar item: now playing, the reader status line, Show lyrics, Lock in place, Move to default
-/// position, version and Quit (spec 8; the other settings come in T7).
+/// The menu-bar item (spec 8): now playing and the status line; Show lyrics and Lock in place; the
+/// settings rows; the sync offset; Open Automation settings… (only while denied); Move to default
+/// position; Quit.
 final class StatusMenu: NSObject {
+    static let automationSettingsURL =
+        URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")!
+
     /// Set by the app delegate.
     var onToggleShown: (() -> Void)?
     var onToggleLocked: (() -> Void)?
@@ -17,6 +22,12 @@ final class StatusMenu: NSObject {
     private let titleRow = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let artistRow = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let statusRow = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    private let rowsItem = NSMenuItem()
+    private let rowsSeparator = NSMenuItem.separator()
+    private let automationItem = NSMenuItem(title: "Open Automation settings…", action: #selector(openAutomation),
+                                            keyEquivalent: "")
+    private var lastStatus: ReaderStatus = .chromeNotRunning
+    private var lyricsKind: String?
 
     init(version: String) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -41,6 +52,13 @@ final class StatusMenu: NSObject {
             menu.addItem(item)
         }
         menu.addItem(.separator())
+        rowsItem.isHidden = true // until `attach(model:)`
+        rowsSeparator.isHidden = true
+        menu.addItem(rowsItem)
+        menu.addItem(rowsSeparator)
+        automationItem.target = self
+        automationItem.isHidden = true
+        menu.addItem(automationItem)
         let moveItem = NSMenuItem(title: "Move to default position", action: #selector(moveToDefault),
                                   keyEquivalent: "")
         moveItem.target = self
@@ -72,9 +90,29 @@ final class StatusMenu: NSObject {
     @objc private func toggleShown() { onToggleShown?() }
     @objc private func toggleLocked() { onToggleLocked?() }
     @objc private func moveToDefault() { onMoveToDefault?() }
+    @objc private func openAutomation() { NSWorkspace.shared.open(Self.automationSettingsURL) }
+
+    /// Adds the settings rows, live-bound to the model.
+    @MainActor
+    func attach(model: AppModel) {
+        let hosting = NSHostingView(rootView: MenuRows(model: model))
+        hosting.frame = NSRect(origin: .zero, size: hosting.fittingSize)
+        hosting.autoresizingMask = [.width, .height]
+        rowsItem.view = hosting
+        rowsItem.isHidden = false
+        rowsSeparator.isHidden = false
+    }
+
+    /// "synced lyrics" / "not timed" / "no lyrics" for the connected status line.
+    func setLyricsKind(_ kind: String?) {
+        lyricsKind = kind
+        update(lastStatus)
+    }
 
     /// Main thread. Shows the song (title bold, then artist) and the status line with a dot.
     func update(_ status: ReaderStatus) {
+        lastStatus = status
+        automationItem.isHidden = status != .automationDenied
         let snapshot = status.snapshot.flatMap { $0.title.isEmpty ? nil : $0 }
         titleRow.isHidden = snapshot == nil
         artistRow.isHidden = snapshot?.artist.isEmpty ?? true
@@ -94,11 +132,20 @@ final class StatusMenu: NSObject {
             attributes: [.foregroundColor: connected ? NSColor.systemGreen : NSColor.systemGray]
         )
         line.append(NSAttributedString(
-            string: status.menuLine,
+            string: Self.line(for: status, lyricsKind: lyricsKind),
             attributes: [.font: NSFont.menuFont(ofSize: NSFont.smallSystemFontSize),
                          .foregroundColor: NSColor.secondaryLabelColor]
         ))
         statusRow.attributedTitle = line
+    }
+
+    /// Spec 5 copy: "Chrome connected · synced lyrics" / "· not timed" / "· no lyrics", else the reader's line.
+    static let unreachableKind = "unreachable"
+
+    static func line(for status: ReaderStatus, lyricsKind: String?) -> String {
+        if case .ok = status, lyricsKind == unreachableKind { return "Can't reach lyrics service" }
+        if case .ok(let s) = status, s.isReady, let lyricsKind { return "Chrome connected · \(lyricsKind)" }
+        return status.menuLine
     }
 
     /// Placeholder icon: three bars drawn as a template image, so it follows light/dark mode.

@@ -11,6 +11,9 @@ struct ReelView: View {
     /// The widest a line may be at scale 1 before it shrinks to 0.8× and then truncates.
     let maxLineWidth: CGFloat
     let height: CGFloat
+    var design: NSFontDescriptor.SystemDesign = .default
+    /// "Shadow only" background: a heavier dark outline instead of the glass (spec 6.1).
+    var shadowOnly = false
 
     static let breakText = "· · ·"
     static let shadow = Color.black.opacity(0.35)
@@ -34,7 +37,7 @@ struct ReelView: View {
         let width = maxLineWidth / max(row.scale, 0.01)
         // Weight crossfade mid-move (spec 6.2): one layer whose weight blends from regular to semibold by
         // the semibold amount. Two stacked layers of different widths ghost when both are half visible.
-        let font = Self.font(size: textSize, semibold: row.semibold)
+        let font = Self.font(size: textSize, semibold: row.semibold, design: design)
         ZStack {
             layer(text, font: font, color: row.unsungColor, width: width)
             // Karaoke fill: the same text in the sung colour, clipped left to right.
@@ -50,7 +53,7 @@ struct ReelView: View {
         }
         .opacity(row.isBreak ? row.opacity * 0.6 : row.opacity)
         .scaleEffect(row.scale)
-        .shadow(color: Self.shadow, radius: 1, x: 0, y: 1)
+        .modifier(TextShadow(heavy: shadowOnly))
     }
 
     private func layer(_ text: String, font: Font, color: RGB, width: CGFloat) -> some View {
@@ -66,11 +69,18 @@ struct ReelView: View {
 
     /// The system font is variable, so any weight between regular and semibold renders smoothly.
     /// Quantised to 1/20 steps, so at most 21 fonts per size are ever made.
-    static func font(size: CGFloat, semibold: Double) -> Font {
+    static func font(size: CGFloat, semibold: Double, design: NSFontDescriptor.SystemDesign = .default) -> Font {
         let step = (min(1, max(0, semibold)) * 20).rounded() / 20
         let regular = NSFont.Weight.regular.rawValue
         let weight = regular + (NSFont.Weight.semibold.rawValue - regular) * step
-        return Font(NSFont.systemFont(ofSize: size, weight: NSFont.Weight(rawValue: weight)) as CTFont)
+        return Font(nsFont(size: size, weight: NSFont.Weight(rawValue: weight), design: design) as CTFont)
+    }
+
+    /// The system font in the chosen design (System / Rounded / Serif, spec 8).
+    static func nsFont(size: CGFloat, weight: NSFont.Weight, design: NSFontDescriptor.SystemDesign) -> NSFont {
+        let base = NSFont.systemFont(ofSize: size, weight: weight)
+        guard design != .default, let d = base.fontDescriptor.withDesign(design) else { return base }
+        return NSFont(descriptor: d, size: size) ?? base
     }
 
     /// 10 pt fade at the top and bottom of the glass, so lines never hard-cut.
@@ -86,5 +96,21 @@ struct ReelView: View {
             startPoint: .top,
             endPoint: .bottom
         )
+    }
+}
+
+/// Text shadow `0 1 2 rgba(0,0,0,0.35)`, or for "Shadow only" a 4 px dark outline so the lines read on
+/// bright video and wallpapers without the pill.
+struct TextShadow: ViewModifier {
+    var heavy: Bool
+
+    func body(content: Content) -> some View {
+        if heavy {
+            content
+                .shadow(color: .black.opacity(0.85), radius: 2, x: 0, y: 0)
+                .shadow(color: .black.opacity(0.6), radius: 4, x: 0, y: 1)
+        } else {
+            content.shadow(color: ReelView.shadow, radius: 1, x: 0, y: 1)
+        }
     }
 }

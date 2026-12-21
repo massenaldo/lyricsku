@@ -1,11 +1,11 @@
 import AppKit
 import LyricsCore
 
-/// Wires reader → playback clock → lyrics service → pill. Main thread.
+/// Wires reader → playback clock → state machine → lyrics service → overlay. Main thread.
 ///
-/// T5 scope: the pill shows only synced lyrics for the playing (or paused) song. Every other case
-/// hides it. Published values change only when something on screen changes, so nothing redraws while
-/// paused.
+/// What shows is decided by core's `OverlayStateMachine` (spec section 5); this class runs its side
+/// effects (lookups, the one timer) and holds the settings. Published values change only when something
+/// on screen changes, so nothing redraws while paused.
 @MainActor
 final class AppModel: ObservableObject {
     struct Display: Equatable {
@@ -16,45 +16,47 @@ final class AppModel: ObservableObject {
         let duration: Double?
     }
 
-    /// A song key must stay the same this long before we look it up. The page briefly reports
-    /// mixed metadata while it switches tracks (seen on the owner's Mac in T4).
-    static let keySettleTime = 0.6
-
+    /// What the overlay shows.
+    @Published private(set) var overlayState: OverlayState = .hidden
+    /// Synced lyrics for `.lyrics`.
     @Published private(set) var display: Display?
+    /// Plain lyrics for `.notTimed`.
+    @Published private(set) var plainLines: [String] = [] { didSet { plainFirst = 0 } }
+    /// The first plain line shown; the scroll wheel moves it while hovered.
+    @Published private(set) var plainFirst = 0
+    /// The size of the non-reel state view, for the mouse tracker (not published: no redraws).
+    var contentSize: CGSize = .zero
+    /// One line per status-menu phrase: "synced lyrics", "not timed", "no lyrics", or nil.
+    @Published private(set) var lyricsKind: String?
     @Published private(set) var isPlaying = false
     @Published private(set) var reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-    /// Bumped when the position jumps while paused, so the frozen pill redraws once.
-    @Published private(set) var pausedRevision = 0
     @Published private(set) var maxPillWidth: CGFloat = 820
+    /// The "+0.5 s" toast after a sync offset change, shown for 1.5 s.
+    @Published private(set) var offsetToast: String?
+    /// The sync offset of the current song, for the menu.
+    @Published private(set) var currentOffset: Double = 0
 
-    // MARK: Overlay preferences (spec 6.5, 7), kept in UserDefaults
-
-    static let textSizeRange: ClosedRange<Double> = 22...56
-    static let textSizeStep = 2.0
-    static let glassOpacityRange: ClosedRange<Double> = 0...1
-
-    @Published var textSize: Double {
+    @Published var settings: Settings {
         didSet {
-            let clamped = min(max(textSize, Self.textSizeRange.lowerBound), Self.textSizeRange.upperBound)
-            if clamped != textSize { textSize = clamped; return }
-            defaults.set(textSize, forKey: Keys.textSize)
-            updateMaxWidth()
+            guard settings != oldValue else { return }
+            settings.save(to: defaults)
+            if settings.textSize != oldValue.textSize { updateMaxWidth() }
         }
     }
-    @Published var glassOpacity: Double {
-        didSet {
-            let clamped = min(max(glassOpacity, Self.glassOpacityRange.lowerBound), Self.glassOpacityRange.upperBound)
-            if clamped != glassOpacity { glassOpacity = clamped; return }
-            defaults.set(glassOpacity, forKey: Keys.glassOpacity)
-        }
+
+    // Shorthands used by the views and the overlay controller.
+    var textSize: Double { settings.textSize }
+    var glassOpacity: Double {
+        get { settings.glassOpacity }
+        set { settings.glassOpacity = newValue }
     }
-    /// Click-through, no hover strip.
-    @Published var isLocked: Bool {
-        didSet { defaults.set(isLocked, forKey: Keys.locked) }
+    var isLocked: Bool {
+        get { settings.isLocked }
+        set { settings.isLocked = newValue }
     }
-    /// The close button and "Show lyrics" turn this off and on.
-    @Published var overlayEnabled: Bool {
-        didSet { defaults.set(overlayEnabled, forKey: Keys.showLyrics) }
+    var overlayEnabled: Bool {
+        get { settings.showLyrics }
+        set { settings.showLyrics = newValue }
     }
 
     // MARK: Hover state (set by the mouse tracker)
@@ -69,69 +71,33 @@ final class AppModel: ObservableObject {
     @Published private(set) var isHoverAnimating = false
     static let hoverDuration = 0.25
 
-    func setHover(_ hovered: Bool, optionUnlocking: Bool) {
-        if hovered != isHovered {
-            let now = ProcessInfo.processInfo.systemUptime
-            // Reverse from wherever the running animation is.
-            let current = hoverAmount(at: now)
-            isHovered = hovered
-            hoverChangedAt = now - Self.hoverDuration * (hovered ? current : 1 - current)
-            isHoverAnimating = true
-            hoverAnimationEnd?.cancel()
-            let work = DispatchWorkItem { [weak self] in self?.isHoverAnimating = false }
-            hoverAnimationEnd = work
-            DispatchQueue.main.asyncAfter(deadline: .now() + Self.hoverDuration + 0.05, execute: work)
-        }
-        setIfChanged(\.isOptionUnlocking, optionUnlocking)
-    }
-
-    /// 0 = 2-line pill, 1 = 3-line hover pill, eased over 250 ms.
-    func hoverAmount(at now: Double) -> Double {
-        let t = min(1, max(0, (now - hoverChangedAt) / Self.hoverDuration))
-        let eased = SoftRoll.eased(t)
-        return isHovered ? eased : 1 - eased
-    }
-
-    private var hoverAnimationEnd: DispatchWorkItem?
-    private let defaults: UserDefaults
-
-    private enum Keys {
-        static let textSize = "textSize"
-        static let glassOpacity = "glassOpacity"
-        static let locked = "lockedInPlace"
-        static let showLyrics = "showLyrics"
-    }
-
     /// Owned here (not `@State`), so the transition survives view updates.
     let reelAnimator = ReelAnimator()
 
-    /// Called with true while the reader should poll fast (400 ms): the pill is shown, or a song is
-    /// playing and its lyrics are not settled yet (so the pill appears within about 2 s).
+    /// Called with true while the reader should poll fast (400 ms): something shows, or a lookup is
+    /// pending (so the overlay appears within about 2 s).
     var onFastPollingChange: ((Bool) -> Void)?
 
     private let service: LyricsService
     private let offsets: OffsetStore
+    private let defaults: UserDefaults
     private var clock = PlaybackClock()
-    private var candidateKey: SongKey?
-    private var candidateSince: Double = 0
-    private var lookupKey: SongKey?
+    private var machine = OverlayStateMachine()
     private var lookupTask: Task<Void, Never>?
-    private var retryAt: Date?
-    private var lyricsForKey: (key: SongKey, timeline: LyricsTimeline)?
+    /// Synced lyrics or plain lines for the machine's current song.
+    private var lyrics: (key: SongKey, result: LyricsResult)?
     private var nextDisplayID = 0
-    private var readerAllowsShowing = false
+    private var deadline: DispatchWorkItem?
+    private var toastEnd: DispatchWorkItem?
+    private var hoverAnimationEnd: DispatchWorkItem?
+    private var lastFast: Bool?
     private var observers: [NSObjectProtocol] = []
 
     init(service: LyricsService, offsets: OffsetStore, defaults: UserDefaults = .standard) {
         self.service = service
         self.offsets = offsets
         self.defaults = defaults
-        let size = defaults.object(forKey: Keys.textSize) as? Double ?? ReelLayout.baseTextSize
-        textSize = min(max(size, Self.textSizeRange.lowerBound), Self.textSizeRange.upperBound)
-        let opacity = defaults.object(forKey: Keys.glassOpacity) as? Double ?? 0.78
-        glassOpacity = min(max(opacity, Self.glassOpacityRange.lowerBound), Self.glassOpacityRange.upperBound)
-        isLocked = defaults.bool(forKey: Keys.locked)
-        overlayEnabled = defaults.object(forKey: Keys.showLyrics) as? Bool ?? true
+        settings = Settings.load(from: defaults)
         observers.append(NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: .main
         ) { [weak self] _ in
@@ -151,76 +117,111 @@ final class AppModel: ObservableObject {
         setIfChanged(\.maxPillWidth, PillMetrics.maxPillWidth(textSize: textSize, screenWidth: screen))
     }
 
-    /// The pill's width now (for the mouse tracker's hit test).
+    /// The pill's width now (for the mouse tracker's hit test). Small states are narrower; the
+    /// tracker treats them as the full width, which only widens the hover area.
     func currentPillWidth(at now: Double) -> CGFloat {
-        guard let display else { return 0 }
+        guard overlayState == .lyrics, let display else { return maxPillWidth }
         let index = display.timeline.index(at: position(at: now))
-        return PillMetrics.width(lines: display.timeline.lines, current: index,
-                                 textSize: textSize, maxWidth: maxPillWidth)
+        return PillMetrics.width(lines: display.timeline.lines, current: index, textSize: textSize,
+                                 maxWidth: maxPillWidth, design: settings.font.nsDesign)
+    }
+
+    func scrollPlain(by lines: Int) {
+        let maxFirst = max(0, plainLines.count - NotTimedView.visibleLines)
+        setIfChanged(\.plainFirst, min(max(0, plainFirst + lines), maxFirst))
     }
 
     func stepTextSize(_ direction: Double) {
-        textSize += direction * Self.textSizeStep
+        settings.textSize += direction * Settings.textSizeStep
+    }
+
+    // MARK: Hover
+
+    func setHover(_ hovered: Bool, optionUnlocking: Bool) {
+        if hovered != isHovered {
+            let now = ProcessInfo.processInfo.systemUptime
+            let current = hoverAmount(at: now) // reverse from wherever the animation is
+            isHovered = hovered
+            hoverChangedAt = now - Self.hoverDuration * (hovered ? current : 1 - current)
+            isHoverAnimating = true
+            hoverAnimationEnd?.cancel()
+            let work = DispatchWorkItem { [weak self] in self?.isHoverAnimating = false }
+            hoverAnimationEnd = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.hoverDuration + 0.05, execute: work)
+        }
+        setIfChanged(\.isOptionUnlocking, optionUnlocking)
+    }
+
+    /// 0 = 2-line pill, 1 = 3-line hover pill, eased over 250 ms.
+    func hoverAmount(at now: Double) -> Double {
+        let t = min(1, max(0, (now - hoverChangedAt) / Self.hoverDuration))
+        let eased = SoftRoll.eased(t)
+        return isHovered ? eased : 1 - eased
+    }
+
+    // MARK: Sync offset (spec 8)
+
+    /// ±0.5 s for the current song only, saved at once, with a toast on the overlay for 1.5 s.
+    func adjustOffset(steps: Int) {
+        guard let key = machine.currentSong?.key else { return }
+        guard let value = try? offsets.adjust(by: steps, for: key.id) else {
+            Log.shared.error("offset save failed")
+            return
+        }
+        currentOffset = value
+        if let display, display.songKey == key {
+            var timeline = display.timeline
+            timeline.offset = value
+            self.display = Display(id: display.id, songKey: key, timeline: timeline, duration: display.duration)
+        }
+        offsetToast = Self.offsetText(value)
+        toastEnd?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.offsetToast = nil }
+        toastEnd = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: work)
+    }
+
+    var hasSong: Bool { machine.currentSong != nil }
+
+    static func offsetText(_ seconds: Double) -> String {
+        String(format: "%@%.1f s", seconds < 0 ? "−" : "+", abs(seconds))
     }
 
     // MARK: Reader input
 
     func handle(_ status: ReaderStatus) {
         let now = ProcessInfo.processInfo.systemUptime
-        guard case .ok(let snapshot) = status, !snapshot.title.isEmpty else {
-            if status != .transientError { clearSong(hideOnly: status == .ad) }
-            return
-        }
-
-        let wasPosition = clock.position(at: now)
-        let events = clock.update(snapshot, at: now)
-        setIfChanged(\.isPlaying, snapshot.isPlaying)
-        if !snapshot.isPlaying, abs(clock.position(at: now) - wasPosition) > 0.05 || events.seeked {
-            pausedRevision &+= 1
-        }
-
-        let key = snapshot.song.key
-        if key != candidateKey {
-            candidateKey = key
-            candidateSince = now
-        }
-        if lyricsForKey?.key != key, display != nil {
-            display = nil // a new song: hide the old lyrics at once
-        }
-
-        let settled = now - candidateSince >= Self.keySettleTime
-        if settled, clock.isReadyForLookup(at: now) {
-            if lookupKey != key {
-                startLookup(snapshot.song)
-            } else if let retryAt, Date() >= retryAt {
-                startLookup(snapshot.song)
-            }
-        }
-        readerAllowsShowing = true
-        refreshVisibility()
-    }
-
-    private func clearSong(hideOnly: Bool) {
-        readerAllowsShowing = false
-        if !hideOnly {
+        if case .ok(let snapshot) = status, !snapshot.title.isEmpty {
+            clock.update(snapshot, at: now)
+            setIfChanged(\.isPlaying, snapshot.isPlaying)
+        } else if status != .transientError, status != .ad {
             clock.reset()
-            candidateKey = nil
-            lookupKey = nil
-            lookupDoneKey = nil
-            lookupTask?.cancel()
-            lyricsForKey = nil
-            retryAt = nil
+            setIfChanged(\.isPlaying, false)
+        } else if status == .ad {
             setIfChanged(\.isPlaying, false)
         }
-        refreshVisibility()
+        let before = machine.currentSong?.key
+        let commands = machine.reader(status, readyForLookup: clock.isReadyForLookup(at: now), at: now)
+        if machine.currentSong?.key != before {
+            lookupTask?.cancel()
+            lyrics = nil
+            lyricsKind = nil
+            currentOffset = machine.currentSong.map { offsets.offset(for: $0.key.id) } ?? 0
+        }
+        run(commands)
+        refresh(at: now)
+    }
+
+    private func run(_ commands: [OverlayStateMachine.Command]) {
+        for case .lookup(let song) in commands {
+            startLookup(song)
+        }
     }
 
     // MARK: Lookup
 
     private func startLookup(_ song: Song) {
         let key = song.key
-        lookupKey = key
-        retryAt = nil
         lookupTask?.cancel()
         Log.shared.info("lookup start: \(song.artist) - \(song.title)")
         let started = Date()
@@ -232,56 +233,92 @@ final class AppModel: ObservableObject {
     }
 
     private func finishLookup(key: SongKey, result: LyricsResult, started: Date) {
-        guard key == lookupKey else { return }
-        lookupDoneKey = key
+        guard key == machine.currentSong?.key else { return }
+        let now = ProcessInfo.processInfo.systemUptime
         let ms = Int(Date().timeIntervalSince(started) * 1000)
         switch result {
         case .synced(let lrc):
-            let timeline = LyricsTimeline(lrc: lrc, offset: offsets.offset(for: key.id))
-            lyricsForKey = (key, timeline)
-            Log.shared.info("lookup result: synced lines=\(timeline.lines.count) ms=\(ms)")
+            lyrics = (key, result)
+            Log.shared.info("lookup result: synced lines=\(LRCParser.parse(lrc).lines.count) ms=\(ms)")
         case .notTimed:
-            lyricsForKey = nil
+            lyrics = (key, result)
             Log.shared.info("lookup result: notTimed ms=\(ms)")
         case .instrumental:
-            lyricsForKey = nil
             Log.shared.info("lookup result: instrumental ms=\(ms)")
         case .notFound:
-            lyricsForKey = nil
             Log.shared.info("lookup result: notFound ms=\(ms)")
-        case .serviceUnreachable(let at):
-            lyricsForKey = nil
-            retryAt = at
+        case .serviceUnreachable:
             Log.shared.info("lookup result: serviceUnreachable ms=\(ms)")
         }
-        refreshVisibility()
+        switch result {
+        case .synced: lyricsKind = "synced lyrics"
+        case .notTimed: lyricsKind = "not timed"
+        case .instrumental, .notFound: lyricsKind = "no lyrics"
+        case .serviceUnreachable: lyricsKind = StatusMenu.unreachableKind
+        }
+        machine.lookupFinished(key: key, outcome: LookupOutcome(result), at: now)
+        refresh(at: now)
     }
 
-    // MARK: Visibility
+    // MARK: State
 
-    private func refreshVisibility() {
-        let wanted: (key: SongKey, timeline: LyricsTimeline)? =
-            readerAllowsShowing && lyricsForKey?.key == candidateKey ? lyricsForKey : nil
-        if let wanted {
-            if display?.songKey != wanted.key || display?.timeline != wanted.timeline {
+    /// Publishes the machine's state and the content for it, and arms the one timer.
+    private func refresh(at now: Double) {
+        let state = machine.state(at: now)
+        switch state {
+        case .lyrics:
+            if let lyrics, case .synced(let lrc) = lyrics.result, display?.songKey != lyrics.key {
                 nextDisplayID += 1
-                display = Display(id: nextDisplayID, songKey: wanted.key, timeline: wanted.timeline,
+                display = Display(id: nextDisplayID, songKey: lyrics.key,
+                                  timeline: LyricsTimeline(lrc: lrc, offset: offsets.offset(for: lyrics.key.id)),
                                   duration: clock.snapshot.flatMap { $0.duration > 0 ? $0.duration : nil })
             }
-        } else if display != nil {
-            display = nil
+        case .notTimed:
+            if let lyrics, case .notTimed(let text) = lyrics.result {
+                setIfChanged(\.plainLines, NotTimedText.lines(text))
+            }
+        default:
+            break
         }
-        let fast = display != nil || (readerAllowsShowing && lookupDoneKey != candidateKey)
+        if state != .lyrics, display != nil, display?.songKey != machine.currentSong?.key {
+            display = nil // a new song: drop the old lyrics at once
+        }
+        setIfChanged(\.overlayState, state)
+
+        let fast = state.isVisible || (machine.currentSong != nil && lyrics == nil && isPlaying)
         if fast != lastFast {
             lastFast = fast
             onFastPollingChange?(fast) // only on change: the reader wakes on every call
         }
-    }
 
-    private var lastFast: Bool?
-    private var lookupDoneKey: SongKey?
+        deadline?.cancel()
+        if let next = machine.nextDeadline(after: now) {
+            let work = DispatchWorkItem { [weak self] in
+                guard let self else { return }
+                let t = ProcessInfo.processInfo.systemUptime
+                self.run(self.machine.tick(at: t))
+                self.refresh(at: t)
+            }
+            deadline = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + max(0.01, next - now), execute: work)
+        }
+    }
 
     private func setIfChanged<T: Equatable>(_ path: ReferenceWritableKeyPath<AppModel, T>, _ value: T) {
         if self[keyPath: path] != value { self[keyPath: path] = value }
+    }
+}
+
+/// Plain lyrics as display lines: trimmed, blank lines kept as stanza breaks but never doubled.
+enum NotTimedText {
+    static func lines(_ text: String) -> [String] {
+        var out: [String] = []
+        for raw in text.components(separatedBy: .newlines) {
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            if line.isEmpty, out.last?.isEmpty ?? true { continue }
+            out.append(line)
+        }
+        while out.last?.isEmpty == true { out.removeLast() }
+        return out
     }
 }

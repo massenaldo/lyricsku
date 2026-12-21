@@ -42,8 +42,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.onToggleShown = { [weak overlay] in overlay?.toggleShown() }
         menu.onToggleLocked = { [weak overlay] in overlay?.toggleLocked() }
         menu.onMoveToDefault = { [weak overlay] in overlay?.moveToDefaultPosition() }
-        model.$overlayEnabled.sink { [weak menu] in menu?.setShown($0) }.store(in: &cancellables)
-        model.$isLocked.sink { [weak menu] in menu?.setLocked($0) }.store(in: &cancellables)
+        menu.attach(model: model)
+        model.$settings.map(\.showLyrics).removeDuplicates()
+            .sink { [weak menu] in menu?.setShown($0) }.store(in: &cancellables)
+        model.$settings.map(\.isLocked).removeDuplicates()
+            .sink { [weak menu] in menu?.setLocked($0) }.store(in: &cancellables)
+        model.$lyricsKind.removeDuplicates()
+            .sink { [weak menu] in menu?.setLyricsKind($0) }.store(in: &cancellables)
         let hotKeys = HotKeys()
         hotKeys.register(HotKeys.showHide) { [weak overlay] in overlay?.toggleShown() }
         hotKeys.register(HotKeys.lock) { [weak overlay] in overlay?.toggleLocked() }

@@ -73,7 +73,7 @@ struct HoverStrip: View {
             Image(systemName: "circle.lefthalf.filled")
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(.white.opacity(0.85))
-            MiniSlider(value: opacity, range: AppModel.glassOpacityRange, onChange: actions.setOpacity)
+            MiniSlider(value: opacity, range: Settings.glassOpacityRange, onChange: actions.setOpacity)
                 .frame(width: 80, height: 26)
                 .help("Background opacity \(Int((opacity * 100).rounded()))%")
             divider
@@ -149,6 +149,8 @@ struct MiniSlider: View {
     var value: Double
     var range: ClosedRange<Double>
     var onChange: (Double) -> Void = { _ in }
+    var tint: Color = .white
+    var track: Color = .white.opacity(0.28)
 
     var body: some View {
         GeometryReader { g in
@@ -157,8 +159,8 @@ struct MiniSlider: View {
             let t = (min(max(value, range.lowerBound), range.upperBound) - range.lowerBound)
                 / (range.upperBound - range.lowerBound)
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.28)).frame(height: 3)
-                Capsule().fill(Color.white.opacity(0.95)).frame(width: knob / 2 + span * t, height: 3)
+                Capsule().fill(track).frame(height: 3)
+                Capsule().fill(tint).frame(width: knob / 2 + span * t, height: 3)
                 Circle().fill(Color.white)
                     .frame(width: knob, height: knob)
                     .shadow(color: .black.opacity(0.3), radius: 1, y: 0.5)

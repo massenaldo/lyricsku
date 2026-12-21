@@ -59,12 +59,58 @@ enum SnapshotRenderer {
         return out
     }
 
+    /// The spec 5 states (compare `docs/design/png/09-state-*.png`), the themes and Shadow only.
+    static var stateShots: [(name: String, view: AnyView)] {
+        let plain = NotTimedText.lines("""
+        Static on the radio, porch light burning low
+        I keep the window open for a signal I don't know
+        Midnight, you're a frequency I almost understand
+        Tuning every heartbeat with the dial in my hand
+        """)
+        let style = StateStyle(glass: .flat)
+        func state(_ s: OverlayState) -> AnyView { AnyView(StateView(state: s, style: style)) }
+        var shots: [(String, AnyView)] = [
+            ("state-1-nothing-playing", state(.nothingPlaying)),
+            ("state-2-finding", state(.finding(title: "Midnight Signal"))),
+            ("state-3-no-lyrics", state(.noLyrics(title: "Midnight Signal", artist: "Dummy Artist", instrumental: false))),
+            ("state-3b-instrumental", state(.noLyrics(title: "Midnight Signal", artist: "Dummy Artist", instrumental: true))),
+            ("state-4-not-timed", AnyView(NotTimedView(lines: plain, style: style))),
+            ("state-5-waiting-javascript", state(.waitingForChrome(.javascriptOff))),
+            ("state-5b-waiting-automation", state(.waitingForChrome(.automationDenied))),
+            ("state-6-unreachable", state(.serviceUnreachable)),
+        ]
+        for theme in [LyricTheme.mint, .amber] {
+            shots.append(("theme-\(theme.rawValue)", AnyView(PillContent(
+                frame: PillFrame(lines: lines, currentIndex: 1, currentFill: 0.45, theme: theme), glass: .flat))))
+        }
+        shots.append(("background-shadow-only", AnyView(PillContent(
+            frame: PillFrame(lines: lines, currentIndex: 1, currentFill: 0.45, background: .shadowOnly), glass: .flat))))
+        shots.append(("font-rounded", AnyView(PillContent(
+            frame: PillFrame(lines: lines, currentIndex: 1, currentFill: 0.45, font: .rounded), glass: .flat))))
+        shots.append(("font-serif", AnyView(PillContent(
+            frame: PillFrame(lines: lines, currentIndex: 1, currentFill: 0.45, font: .serif), glass: .flat))))
+        shots.append(("offset-toast", AnyView(PillContent(
+            frame: PillFrame(lines: lines, currentIndex: 1, currentFill: 0.45), glass: .flat)
+            .overlay(alignment: .top) { OffsetToast(text: "+0.5 s").offset(y: -30) })))
+        return shots
+    }
+
     /// Returns the process exit code.
     static func run(outputDirectory: String) -> Int32 {
         let dir = URL(fileURLWithPath: outputDirectory, isDirectory: true)
         do {
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             var count = 0
+            func write<V: View>(_ view: V, _ name: String) throws {
+                let renderer = ImageRenderer(content: view)
+                renderer.scale = 2
+                guard let image = renderer.nsImage,
+                      let tiff = image.tiffRepresentation,
+                      let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:])
+                else { throw SnapshotError.render(name) }
+                try png.write(to: dir.appendingPathComponent("\(name).png"), options: .atomic)
+                count += 1
+            }
             for background in backgrounds {
                 for shot in shots {
                     let view = OverlayStack(chrome: shot.chrome, opacity: shot.frame.glassOpacity,
@@ -75,19 +121,23 @@ enum SnapshotRenderer {
                         .padding(.top, shot.chrome == .none ? 40 - OverlayPanel.chromeArea : 24)
                         .padding(.bottom, 40)
                         .background(background.color)
-                    let renderer = ImageRenderer(content: view)
-                    renderer.scale = 2
-                    guard let image = renderer.nsImage,
-                          let tiff = image.tiffRepresentation,
-                          let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:])
-                    else {
-                        FileHandle.standardError.write(Data("could not render \(shot.name)\n".utf8))
-                        return 1
-                    }
-                    let url = dir.appendingPathComponent("\(background.name)-\(shot.name).png")
-                    try png.write(to: url, options: .atomic)
-                    count += 1
+                    try write(view, "\(background.name)-\(shot.name)")
                 }
+                for shot in stateShots {
+                    try write(shot.view.padding(40).background(background.color), "\(background.name)-\(shot.name)")
+                }
+            }
+            // The menu's settings rows, light and dark (compare 07-menu-light.png / 08-menu-dark.png).
+            var settings = Settings()
+            settings.theme = .mint
+            for (name, scheme, color) in [("light", ColorScheme.light, Color(white: 0.95)),
+                                          ("dark", ColorScheme.dark, Color(white: 0.17))] {
+                let rows = MenuRowsContent(settings: settings, offset: 0.5, hasSong: true)
+                    .padding(.vertical, 8)
+                    .foregroundStyle(scheme == .dark ? Color.white : Color.black)
+                    .background(color)
+                    .environment(\.colorScheme, scheme)
+                try write(rows, "menu-rows-\(name)")
             }
             print("snapshot: wrote \(count) PNGs to \(dir.path)")
             return 0
@@ -95,5 +145,9 @@ enum SnapshotRenderer {
             FileHandle.standardError.write(Data("snapshot failed: \(error)\n".utf8))
             return 1
         }
+    }
+
+    enum SnapshotError: Error {
+        case render(String)
     }
 }

@@ -17,6 +17,8 @@ struct PillFrame {
     var hoverAmount: Double = 0
     var textSize: Double = 30
     var theme: LyricTheme = .white
+    var font: Settings.FontChoice = .system
+    var background: Settings.Background = .glass
     var glassOpacity: Double = 0.78
     var maxPillWidth: CGFloat = 820
 }
@@ -33,7 +35,9 @@ struct PillContent: View {
         let maxLine = max(40, width - 60 * unit)
 
         ZStack {
-            GlassBackground(cornerRadius: 18 * unit, opacity: frame.glassOpacity, mode: glass)
+            if frame.background == .glass {
+                GlassBackground(cornerRadius: 18 * unit, opacity: frame.glassOpacity, mode: glass)
+            }
             if frame.kind == .crossfade, frame.progress < 1 {
                 reel(current: frame.fromIndex, rollProgress: 1, height: height, maxLine: maxLine)
                     .opacity(1 - frame.progress)
@@ -62,17 +66,20 @@ struct PillContent: View {
             theme: frame.theme
         )
         return ReelView(rows: rows, lines: frame.lines, textSize: frame.textSize,
-                        maxLineWidth: maxLine, height: height)
+                        maxLineWidth: maxLine, height: height, design: frame.font.nsDesign,
+                        shadowOnly: frame.background == .shadowOnly)
     }
 
     /// `max(current at 30 pt semibold, next at 18 pt) + 60`, eased between the old and new line
     /// during a transition, capped at `maxPillWidth` (spec 6.1).
     private func pillWidth() -> CGFloat {
         let target = PillMetrics.width(lines: frame.lines, current: frame.currentIndex,
-                                       textSize: frame.textSize, maxWidth: frame.maxPillWidth)
+                                       textSize: frame.textSize, maxWidth: frame.maxPillWidth,
+                                       design: frame.font.nsDesign)
         guard frame.progress < 1, frame.fromIndex != frame.currentIndex else { return target }
         let from = PillMetrics.width(lines: frame.lines, current: frame.fromIndex,
-                                     textSize: frame.textSize, maxWidth: frame.maxPillWidth)
+                                     textSize: frame.textSize, maxWidth: frame.maxPillWidth,
+                                     design: frame.font.nsDesign)
         let t = frame.kind == .roll ? rollProgress : frame.progress
         return from + (target - from) * t
     }
@@ -80,7 +87,8 @@ struct PillContent: View {
 
 /// Text measuring for the pill width. Needs AppKit fonts, so it lives in the app target.
 enum PillMetrics {
-    static func width(lines: [LyricLine], current: Int?, textSize: Double, maxWidth: CGFloat) -> CGFloat {
+    static func width(lines: [LyricLine], current: Int?, textSize: Double, maxWidth: CGFloat,
+                      design: NSFontDescriptor.SystemDesign = .default) -> CGFloat {
         let unit = textSize / ReelLayout.baseTextSize
         func text(_ i: Int?) -> String {
             guard let i, i >= 0, i < lines.count else { return ReelView.breakText }
@@ -89,18 +97,19 @@ enum PillMetrics {
         let currentText = text(current ?? -1)
         let nextIndex = (current ?? -1) + 1
         let nextText = nextIndex < lines.count ? text(nextIndex) : ""
-        let currentWidth = measure(currentText, size: textSize, weight: .semibold)
-        let nextWidth = nextText.isEmpty ? 0 : measure(nextText, size: textSize * 0.6, weight: .regular)
+        let currentWidth = measure(currentText, size: textSize, weight: .semibold, design: design)
+        let nextWidth = nextText.isEmpty ? 0 : measure(nextText, size: textSize * 0.6, weight: .regular, design: design)
         return min(maxWidth, max(currentWidth, nextWidth) + 60 * unit)
     }
 
     /// Main thread only. Small cache, so a 60 fps frame does not re-measure the same lines.
     private static var cache: [String: CGFloat] = [:]
 
-    static func measure(_ text: String, size: Double, weight: NSFont.Weight) -> CGFloat {
-        let key = "\(size)|\(weight.rawValue)|\(text)"
+    static func measure(_ text: String, size: Double, weight: NSFont.Weight,
+                        design: NSFontDescriptor.SystemDesign = .default) -> CGFloat {
+        let key = "\(size)|\(weight.rawValue)|\(design.rawValue)|\(text)"
         if let hit = cache[key] { return hit }
-        let font = NSFont.systemFont(ofSize: size, weight: weight)
+        let font = ReelView.nsFont(size: size, weight: weight, design: design)
         let width = ceil((text as NSString).size(withAttributes: [.font: font]).width)
         if cache.count > 256 { cache.removeAll() }
         cache[key] = width
@@ -173,6 +182,9 @@ struct PillView: View {
             currentFill: fill,
             hoverAmount: model.hoverAmount(at: now),
             textSize: model.textSize,
+            theme: model.settings.theme,
+            font: model.settings.font,
+            background: model.settings.background,
             glassOpacity: model.glassOpacity,
             maxPillWidth: model.maxPillWidth
         )

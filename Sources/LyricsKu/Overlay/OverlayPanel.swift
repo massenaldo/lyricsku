@@ -81,18 +81,19 @@ final class OverlayController {
         mover.screenFrame = { [weak self] in self?.restingScreen().frame }
         mover.onChange = { [weak self] _ in self?.layout(animated: true) }
 
-        Publishers.CombineLatest(model.$display.map { $0 != nil }.removeDuplicates(),
-                                 model.$overlayEnabled.removeDuplicates())
+        Publishers.CombineLatest(model.$overlayState.map(\.isVisible).removeDuplicates(),
+                                 model.$settings.map(\.showLyrics).removeDuplicates())
             .sink { [weak self] hasLyrics, enabled in self?.setVisible(hasLyrics && enabled) }
             .store(in: &cancellables)
-        Publishers.CombineLatest(model.$textSize.removeDuplicates(), model.$maxPillWidth.removeDuplicates())
+        Publishers.CombineLatest(model.$settings.map(\.textSize).removeDuplicates(),
+                                 model.$maxPillWidth.removeDuplicates())
             .dropFirst()
             .sink { [weak self] _, _ in
                 // Published values arrive before the property is set; lay out on the next turn.
                 DispatchQueue.main.async { self?.layout(animated: false) }
             }
             .store(in: &cancellables)
-        model.$isLocked.removeDuplicates().dropFirst()
+        model.$settings.map(\.isLocked).removeDuplicates().dropFirst()
             .sink { [weak self] _ in DispatchQueue.main.async { self?.lock.tick() } }
             .store(in: &cancellables)
         observers.append(NotificationCenter.default.addObserver(
@@ -230,8 +231,15 @@ final class OverlayController {
     private func areas() -> LockController.Areas? {
         guard panel.isVisible else { return nil }
         let now = ProcessInfo.processInfo.systemUptime
-        let width = model.currentPillWidth(at: now)
-        let height = ReelLayout.pillHeight(hoverAmount: model.hoverAmount(at: now), size: model.textSize)
+        let width: CGFloat
+        let height: CGFloat
+        if model.overlayState == .lyrics {
+            width = model.currentPillWidth(at: now)
+            height = ReelLayout.pillHeight(hoverAmount: model.hoverAmount(at: now), size: model.textSize)
+        } else {
+            width = model.contentSize.width
+            height = model.contentSize.height
+        }
         let pill = NSRect(x: anchor.x - width / 2, y: anchor.y, width: width, height: height)
         let chromeWidth: CGFloat = model.isLocked ? 120 : 430
         let chrome = NSRect(x: anchor.x - chromeWidth / 2, y: pill.maxY + HoverStrip.gap,
@@ -274,7 +282,7 @@ struct OverlayStack<Pill: View>: View {
     }
 }
 
-/// Puts the pill at the bottom centre of the panel (its anchor), with the chrome above it.
+/// Puts the overlay at the bottom centre of the panel (its anchor), with the chrome above it.
 private struct PanelRoot: View {
     @ObservedObject var model: AppModel
     let actions: OverlayActions
@@ -283,18 +291,65 @@ private struct PanelRoot: View {
         VStack(spacing: 0) {
             Spacer(minLength: 0)
             OverlayStack(chrome: chrome, opacity: model.glassOpacity, actions: actions) {
-                PillView(model: model)
+                content
                     .gesture(model.isLocked ? nil : DragGesture(minimumDistance: 3)
                         .onChanged { _ in actions.dragChanged() }
                         .onEnded { _ in actions.dragEnded() })
+                    .overlay(alignment: .top) {
+                        if let toast = model.offsetToast {
+                            OffsetToast(text: toast)
+                                .offset(y: -(OffsetToastLayout.gap + 24))
+                                .transition(.opacity)
+                        }
+                    }
+                    .animation(.easeOut(duration: 0.2), value: model.offsetToast)
             }
         }
         .padding(.bottom, OverlayPanel.margin)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
+    @ViewBuilder
+    private var content: some View {
+        switch model.overlayState {
+        case .lyrics:
+            PillView(model: model)
+        case .notTimed:
+            NotTimedView(lines: model.plainLines, first: model.plainFirst, style: style,
+                         theme: model.settings.theme, design: model.settings.font.nsDesign,
+                         maxWidth: model.maxPillWidth)
+                .background(ScrollCatcher { model.scrollPlain(by: $0) })
+                .background(SizeReporter(model: model))
+        default:
+            StateView(state: model.overlayState, style: style)
+                .background(SizeReporter(model: model))
+        }
+    }
+
+    private var style: StateStyle {
+        StateStyle(textSize: model.textSize, background: model.settings.background,
+                   glassOpacity: model.glassOpacity)
+    }
+
     private var chrome: OverlayChrome {
         if model.isLocked { return model.isOptionUnlocking ? .unlock : .none }
         return model.isHovered ? .strip : .none
+    }
+}
+
+enum OffsetToastLayout {
+    static let gap: CGFloat = 6
+}
+
+/// Tells the model how big a state view is, for the mouse tracker's hit test.
+private struct SizeReporter: View {
+    let model: AppModel
+
+    var body: some View {
+        GeometryReader { g in
+            Color.clear
+                .onAppear { model.contentSize = g.size }
+                .onChange(of: g.size) { _, size in model.contentSize = size }
+        }
     }
 }
