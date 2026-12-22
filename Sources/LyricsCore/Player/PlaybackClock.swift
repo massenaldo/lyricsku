@@ -1,10 +1,10 @@
 import Foundation
 
-/// Turns 400 ms snapshots into a smooth position and spots seeks and song changes (spec 3.5).
+/// Turns 400 ms snapshots into a smooth position and spots seeks and song changes.
 /// Pure: every time is monotonic seconds passed in by the caller.
 public struct PlaybackClock: Sendable {
     public static let seekThreshold = 0.5
-    /// The player bar's seconds trail the video by up to about this much (seen on the owner's Mac).
+    /// The player bar's seconds trail the video by up to about this much (measured on a real Mac).
     public static let barLag = 0.3
     public static let durationWait = 2.0
 
@@ -68,7 +68,7 @@ public struct PlaybackClock: Sendable {
     }
 
     /// Narrows the song's start inside the stream and replaces the whole-second position with
-    /// `streamTime − start` (spec 3.5). Snapshots without a stream time pass through unchanged.
+    /// `streamTime − start`. Snapshots without a stream time pass through unchanged.
     mutating func refine(_ s: PlayerSnapshot, sameSong: Bool) -> PlayerSnapshot {
         guard let stream = s.streamTime else {
             streamStart = nil

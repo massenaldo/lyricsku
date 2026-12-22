@@ -12,7 +12,7 @@ struct ReelView: View {
     let maxLineWidth: CGFloat
     let height: CGFloat
     var design: NSFontDescriptor.SystemDesign = .default
-    /// "Shadow only" background: a heavier dark outline instead of the glass (spec 6.1).
+    /// "Shadow only" background: a heavier dark outline instead of the glass.
     var shadowOnly = false
 
     static let breakText = "· · ·"
@@ -35,7 +35,7 @@ struct ReelView: View {
     private func line(_ row: RowLayout) -> some View {
         let text = row.isBreak ? Self.breakText : lines[row.lineIndex].text
         let width = maxLineWidth / max(row.scale, 0.01)
-        // Weight crossfade mid-move (spec 6.2): one layer whose weight blends from regular to semibold by
+        // Weight crossfade mid-move: one layer whose weight blends from regular to semibold by
         // the semibold amount. Two stacked layers of different widths ghost when both are half visible.
         let font = Self.font(size: textSize, semibold: row.semibold, design: design)
         ZStack {
@@ -48,7 +48,7 @@ struct ReelView: View {
                             Rectangle().frame(width: g.size.width * row.fill)
                         }
                     }
-                    .opacity(row.semibold) // spec 6.2: same opacity as the semibold amount
+                    .opacity(row.semibold) // same opacity as the semibold amount
             }
         }
         .opacity(row.isBreak ? row.opacity * 0.6 : row.opacity)
@@ -76,7 +76,7 @@ struct ReelView: View {
         return Font(nsFont(size: size, weight: NSFont.Weight(rawValue: weight), design: design) as CTFont)
     }
 
-    /// The system font in the chosen design (System / Rounded / Serif, spec 8).
+    /// The system font in the chosen design (System / Rounded / Serif).
     static func nsFont(size: CGFloat, weight: NSFont.Weight, design: NSFontDescriptor.SystemDesign) -> NSFont {
         let base = NSFont.systemFont(ofSize: size, weight: weight)
         guard design != .default, let d = base.fontDescriptor.withDesign(design) else { return base }

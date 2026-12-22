@@ -1,6 +1,6 @@
 import Foundation
 
-/// File log at ~/Library/Logs/LyricsKu/lyricsku.log, max 1 MB with one rotation (spec 10).
+/// File log at ~/Library/Logs/LyricsKu/lyricsku.log, max 1 MB with one rotation.
 /// Never log lyric text. Song titles only in "lookup start/result" lines.
 final class Log: @unchecked Sendable {
     static let shared = Log()

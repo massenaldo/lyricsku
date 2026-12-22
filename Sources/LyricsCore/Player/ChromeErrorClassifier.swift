@@ -1,6 +1,6 @@
 import Foundation
 
-/// Turns an AppleScript / Apple Event error into a reader status (spec 3.3). Pure.
+/// Turns an AppleScript / Apple Event error into a reader status. Pure.
 public enum ChromeErrorClassifier {
     public static let notPermitted = -1743          // errAEEventNotPermitted
     public static let wouldRequireConsent = -1744   // errAEEventWouldRequireUserConsent

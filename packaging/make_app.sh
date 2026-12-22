@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Build LyricsKu.app (arm64), ad-hoc sign it, verify the signature, zip it (spec 9).
-# Runs in CI and on the owner's Mac:  ./packaging/make_app.sh  [output dir, default: dist]
+# Build LyricsKu.app (arm64), ad-hoc sign it, verify the signature, zip it.
+# Runs in CI and on a Mac:  ./packaging/make_app.sh  [output dir, default: dist]
 # The version comes from packaging/Info.plist, or from $VERSION (the release job passes the tag, e.g. v0.1.0).
 set -euo pipefail
 

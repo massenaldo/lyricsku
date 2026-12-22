@@ -1,7 +1,7 @@
 import AppKit
 import LyricsCore
 
-/// Watches for a full-screen app on the pill's display (spec section 7, option B) and reports changes.
+/// Watches for a full-screen app on the pill's display and reports changes.
 /// Checks on Space changes, app activation, and every 2 s while the pill is visible.
 /// `CGWindowListCopyWindowInfo` is read for bounds, layer and owner PID only, which needs no permission.
 @MainActor

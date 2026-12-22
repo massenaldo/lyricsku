@@ -1,9 +1,9 @@
 import Foundation
 
-/// Synced lyrics for one song plus the owner's per-song sync offset.
+/// Synced lyrics for one song plus the user's per-song sync offset.
 public struct LyricsTimeline: Equatable, Sendable {
     public let lines: [LyricLine]
-    /// Seconds. Positive = lyrics come later ("Lyrics come too early: press +0.5 s", spec 8).
+    /// Seconds. Positive = lyrics come later ("Lyrics come too early: press +0.5 s").
     public var offset: Double
 
     public init(lines: [LyricLine], offset: Double = 0) {

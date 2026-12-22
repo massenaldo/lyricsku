@@ -2,7 +2,7 @@ import AppKit
 import LyricsCore
 import SwiftUI
 
-/// Plain lyrics (spec 5, 6.5): a "Not timed" chip and three lines; on hover, the scroll wheel or
+/// Plain lyrics: a "Not timed" chip and three lines; on hover, the scroll wheel or
 /// trackpad moves through the rest.
 struct NotTimedView: View {
     static let visibleLines = 3

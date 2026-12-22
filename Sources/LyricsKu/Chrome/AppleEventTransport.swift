@@ -7,7 +7,7 @@ struct AppleScriptError: Error {
 }
 
 /// Runs AppleScript source. Behind a protocol so a hand-built `NSAppleEventDescriptor.sendEvent`
-/// transport can replace it in this one file if NSAppleScript turns out unstable (spec 3.2).
+/// transport can replace it in this one file if NSAppleScript turns out unstable.
 protocol AppleEventTransport: AnyObject {
     func run(_ source: String) throws -> NSAppleEventDescriptor
 }

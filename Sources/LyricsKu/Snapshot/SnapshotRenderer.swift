@@ -6,7 +6,7 @@ import SwiftUI
 /// background (the blur does not render off screen). Used by CI for design review.
 @MainActor
 enum SnapshotRenderer {
-    /// Invented lines, as in Sofia's mockups ("Midnight Signal" by "Dummy Artist").
+    /// Invented lines, as in the design mockups ("Midnight Signal" by "Dummy Artist").
     static let lines: [LyricLine] = [
         LyricLine(time: 10, text: "I keep the window open for a signal I don't know"),
         LyricLine(time: 14, text: "Midnight, you're a frequency I almost understand"),
@@ -29,7 +29,7 @@ enum SnapshotRenderer {
     static var shots: [Shot] {
         var out: [Shot] = []
         // Soft roll from line 0 to line 1. `progress` is the eased roll value, so the slots can be
-        // compared directly with the spec 6.2 table.
+        // compared directly with the table.
         for p in [0.0, 0.25, 0.5, 0.75, 1.0] {
             out.append(Shot(
                 name: "roll-\(String(format: "%.2f", p))",
@@ -59,7 +59,7 @@ enum SnapshotRenderer {
         return out
     }
 
-    /// The spec 5 states (compare `docs/design/png/09-state-*.png`), the themes and Shadow only.
+    /// The states (compare `docs/design/png/09-state-*.png`), the themes and Shadow only.
     static var stateShots: [(name: String, view: AnyView)] {
         let plain = NotTimedText.lines("""
         Static on the radio, porch light burning low

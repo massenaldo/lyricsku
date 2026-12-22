@@ -1,6 +1,6 @@
 import Foundation
 
-/// Where the pill sits (spec section 7). All in Cocoa screen coordinates (origin bottom-left).
+/// Where the pill sits. All in Cocoa screen coordinates (origin bottom-left).
 /// The anchor is the bottom-centre point of the pill.
 public enum OverlayPlacement {
     /// Pill bottom above the bottom of the visible frame (above the Dock).
@@ -77,7 +77,7 @@ public struct OverlayPosition: Equatable, Sendable {
         return lifted
     }
 
-    /// Mouse up after a drag: the owner chose this spot, so it is saved (even if it was lifted before).
+    /// Mouse up after a drag: the user chose this spot, so it is saved (even if it was lifted before).
     public mutating func dragEnded(at anchor: ScreenPoint, displayUUID: String) -> SavedAnchor {
         let s = SavedAnchor(displayUUID: displayUUID, anchorX: anchor.x, anchorY: anchor.y)
         saved = s

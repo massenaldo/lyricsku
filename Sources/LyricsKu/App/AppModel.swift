@@ -3,7 +3,7 @@ import LyricsCore
 
 /// Wires reader → playback clock → state machine → lyrics service → overlay. Main thread.
 ///
-/// What shows is decided by core's `OverlayStateMachine` (spec section 5); this class runs its side
+/// What shows is decided by core's `OverlayStateMachine`; this class runs its side
 /// effects (lookups, the one timer) and holds the settings. Published values change only when something
 /// on screen changes, so nothing redraws while paused.
 @MainActor
@@ -159,7 +159,7 @@ final class AppModel: ObservableObject {
         return isHovered ? eased : 1 - eased
     }
 
-    // MARK: Sync offset (spec 8)
+    // MARK: Sync offset
 
     /// ±0.5 s for the current song only, saved at once, with a toast on the overlay for 1.5 s.
     func adjustOffset(steps: Int) {

@@ -8,7 +8,7 @@ public enum LyricsKuInfo {
 
     public static let projectURL = "https://github.com/massenaldo/lyricsku"
 
-    /// User-Agent sent to LRCLIB (spec section 4). No email and no personal data.
+    /// User-Agent sent to LRCLIB. No email and no personal data.
     public static func userAgent(version: String = version) -> String {
         "LyricsKu/\(version) (\(projectURL))"
     }

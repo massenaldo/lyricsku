@@ -15,7 +15,7 @@ public struct WindowInfo: Equatable, Sendable {
     }
 }
 
-/// Is the frontmost app full screen on the pill's display? (spec section 7, "Full-screen move-up").
+/// Is the frontmost app full screen on the pill's display?
 public enum FullScreenDetector {
     /// Bounds may differ from the screen frame by rounding.
     public static let tolerance: Double = 1

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// "+0.5 s" on the overlay for 1.5 s after a sync offset change (spec 8).
+/// "+0.5 s" on the overlay for 1.5 s after a sync offset change.
 struct OffsetToast: View {
     let text: String
 

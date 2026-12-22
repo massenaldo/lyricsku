@@ -1,6 +1,6 @@
 import Foundation
 
-/// Disk cache of LRCLIB records (spec 4): `<dir>/<slug>-<fnv1a64>.json`, atomic writes, no pruning.
+/// Disk cache of LRCLIB records: `<dir>/<slug>-<fnv1a64>.json`, atomic writes, no pruning.
 public struct LyricsCache: Sendable {
     public struct Entry: Codable, Equatable, Sendable {
         public var record: LRCLIBRecord

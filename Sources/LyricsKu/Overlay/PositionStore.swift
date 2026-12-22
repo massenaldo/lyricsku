@@ -1,7 +1,7 @@
 import AppKit
 import LyricsCore
 
-/// Saves the dragged spot as `{displayUUID, anchorX, anchorY}` in UserDefaults (spec section 7), and maps
+/// Saves the dragged spot as `{displayUUID, anchorX, anchorY}` in UserDefaults, and maps
 /// screens to their display UUIDs.
 struct PositionStore {
     static let key = "overlayPosition"

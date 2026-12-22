@@ -2,7 +2,7 @@ import AppKit
 import LyricsCore
 import SwiftUI
 
-/// Every overlay setting, kept in UserDefaults across relaunch (spec 8).
+/// Every overlay setting, kept in UserDefaults across relaunch.
 /// Sync offsets are per song and live in core's `OffsetStore`, not here.
 struct Settings: Equatable {
     enum FontChoice: String, CaseIterable {

@@ -32,11 +32,11 @@ public struct LRCLIBRecord: Codable, Equatable, Sendable {
 }
 
 public enum LRCLIBError: Error, Equatable {
-    /// Network error, timeout, 5xx or 429 (spec 4). `retryAfter` in seconds when the server sent one.
+    /// Network error, timeout, 5xx or 429. `retryAfter` in seconds when the server sent one.
     case unreachable(retryAfter: TimeInterval?)
 }
 
-/// HTTPS client for lrclib.net (spec 4). The only network code in LyricsKu.
+/// HTTPS client for lrclib.net. The only network code in LyricsKu.
 public struct LRCLIBClient: Sendable {
     public static let baseURL = URL(string: "https://lrclib.net")!
     public static let timeout: TimeInterval = 10

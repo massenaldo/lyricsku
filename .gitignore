@@ -8,3 +8,9 @@ dist/
 .DS_Store
 .env
 *.app/
+
+# Internal working notes (kept local, never published)
+CLAUDE.md
+TASKS.md
+docs/spec.md
+docs/design/README.md

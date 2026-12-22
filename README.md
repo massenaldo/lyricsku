@@ -131,7 +131,11 @@ If something goes wrong, the log is at `~/Library/Logs/LyricsKu/lyricsku.log`. I
 
 - Swift Package Manager only, no Xcode project: `swift test`, then `./packaging/make_app.sh` builds
   `dist/LyricsKu.app` and the zip.
-- `docs/spec.md` is the spec, `TASKS.md` the task list, `docs/design/` the mockups.
+- `docs/design/` holds the design mockups.
 - `LyricsKu --snapshot <dir>` renders the design frames to PNG (CI does this on every pull request).
 - Releases: pushing a tag like `v0.1.0` builds and publishes a GitHub Release with the zip and
   `SHA256SUMS.txt`.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

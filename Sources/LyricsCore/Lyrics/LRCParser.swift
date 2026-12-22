@@ -1,6 +1,6 @@
 import Foundation
 
-/// One timed line of lyrics. Empty `text` = instrumental break (spec 4.1).
+/// One timed line of lyrics. Empty `text` = instrumental break.
 public struct LyricLine: Equatable, Sendable {
     public var time: Double
     public var text: String
@@ -20,7 +20,7 @@ public struct ParsedLRC: Equatable, Sendable {
     public var metadata: [String: String]
 }
 
-/// Line-level LRC parser (spec 4.1). Pure.
+/// Line-level LRC parser. Pure.
 public enum LRCParser {
     public static func parse(_ input: String) -> ParsedLRC {
         var text = input

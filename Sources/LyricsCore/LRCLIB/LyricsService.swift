@@ -24,7 +24,7 @@ public enum LyricsResult: Equatable, Sendable {
     }
 }
 
-/// Lyrics lookup (spec 4): cache, then `/api/get`, then `/api/search`, then the same again with the
+/// Lyrics lookup: cache, then `/api/get`, then `/api/search`, then the same again with the
 /// cleaned title. "Not found" is remembered in memory only, for this session.
 public actor LyricsService {
     public static let durationTolerance: Double = 3

@@ -11,7 +11,7 @@ public struct TabRef: Hashable, Sendable {
     }
 }
 
-/// Picks which YouTube Music tab to poll (spec 3.1 step 5). Pure; time is passed in.
+/// Picks which YouTube Music tab to poll. Pure; time is passed in.
 public struct TabPicker: Sendable {
     public private(set) var target: TabRef?
     /// When each tab's current playing streak started (monotonic seconds).

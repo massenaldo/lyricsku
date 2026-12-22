@@ -1,7 +1,7 @@
 import AppKit
 import Carbon.HIToolbox
 
-/// Global shortcuts through Carbon `RegisterEventHotKey`, which needs no permission (spec section 7).
+/// Global shortcuts through Carbon `RegisterEventHotKey`, which needs no permission.
 /// Defaults: Show/Hide lyrics ⌃⌥⌘L, Lock/Unlock ⌃⌥⌘K.
 @MainActor
 final class HotKeys {

@@ -27,7 +27,7 @@ public struct RGB: Equatable, Sendable {
     }
 }
 
-/// Lyric colour themes (spec 6.2).
+/// Lyric colour themes.
 public enum LyricTheme: String, CaseIterable, Sendable {
     case white, mint, amber
 
@@ -60,7 +60,7 @@ public struct RowLayout: Equatable, Sendable {
     public var unsungColor: RGB
 }
 
-/// Pure reel maths (spec 6.2). The view only draws what `rows` returns.
+/// Pure reel maths. The view only draws what `rows` returns.
 public enum ReelLayout {
     public static let unsungCurrent = RGB(hex: 0xA9ADB3)
     public static let previous = RGB(hex: 0xB4B8BE)
@@ -167,7 +167,7 @@ public enum ReelLayout {
     static func clamp01(_ v: Double) -> Double { min(1, max(0, v)) }
 }
 
-/// The soft-roll curve, cubic-bezier(0.22, 1, 0.36, 1) (spec 6.2).
+/// The soft-roll curve, cubic-bezier(0.22, 1, 0.36, 1).
 public enum SoftRoll {
     /// Eased value for a time fraction 0...1.
     public static func eased(_ t: Double) -> Double {

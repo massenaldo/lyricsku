@@ -1,6 +1,6 @@
 import AppKit
 
-/// Hover, lock and Option-to-unlock, by polling at 10 Hz while the pill is visible (spec section 7).
+/// Hover, lock and Option-to-unlock, by polling at 10 Hz while the pill is visible.
 ///
 /// `NSEvent.mouseLocation`, `NSEvent.modifierFlags` and `NSEvent.pressedMouseButtons` are class
 /// properties that need no Accessibility or Input Monitoring permission. There are no global event

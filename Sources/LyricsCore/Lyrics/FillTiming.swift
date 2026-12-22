@@ -1,6 +1,6 @@
 import Foundation
 
-/// Line-level karaoke fill (spec 6.3). Pure.
+/// Line-level karaoke fill. Pure.
 public enum FillTiming {
     public struct Window: Equatable, Sendable {
         public var start: Double

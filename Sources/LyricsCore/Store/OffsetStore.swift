@@ -1,6 +1,6 @@
 import Foundation
 
-/// Per-song sync offsets (spec 8): a JSON dictionary of song key to seconds,
+/// Per-song sync offsets: a JSON dictionary of song key to seconds,
 /// in `~/Library/Application Support/LyricsKu/offsets.json`, written atomically.
 public final class OffsetStore: @unchecked Sendable {
     public static let step = 0.5

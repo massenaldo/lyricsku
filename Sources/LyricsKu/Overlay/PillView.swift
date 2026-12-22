@@ -11,7 +11,7 @@ struct PillFrame {
     var kind: TransitionKind = .roll
     /// Raw time fraction 0...1 of the transition (1 = settled).
     var progress: Double = 1
-    /// Use `progress` as the already-eased roll value (snapshots compare against the spec table).
+    /// Use `progress` as the already-eased roll value (snapshots compare against the design frames).
     var progressIsEased = false
     var currentFill: Double = 0
     var hoverAmount: Double = 0
@@ -23,7 +23,7 @@ struct PillFrame {
     var maxPillWidth: CGFloat = 820
 }
 
-/// The glass pill with the reel (spec 6.1, 6.2). Pure drawing of a `PillFrame`.
+/// The glass pill with the reel. Pure drawing of a `PillFrame`.
 struct PillContent: View {
     let frame: PillFrame
     var glass: GlassBackground.Mode = .blur
@@ -71,7 +71,7 @@ struct PillContent: View {
     }
 
     /// `max(current at 30 pt semibold, next at 18 pt) + 60`, eased between the old and new line
-    /// during a transition, capped at `maxPillWidth` (spec 6.1).
+    /// during a transition, capped at `maxPillWidth`.
     private func pillWidth() -> CGFloat {
         let target = PillMetrics.width(lines: frame.lines, current: frame.currentIndex,
                                        textSize: frame.textSize, maxWidth: frame.maxPillWidth,

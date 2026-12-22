@@ -1,6 +1,6 @@
 import Foundation
 
-/// When to try LRCLIB again after it could not be reached (spec 4).
+/// When to try LRCLIB again after it could not be reached.
 public enum RetryPolicy {
     public static let interval: TimeInterval = 30
 

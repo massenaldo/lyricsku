@@ -2,7 +2,7 @@ import AppKit
 import LyricsCore
 import SwiftUI
 
-/// The settings rows of the menu-bar menu (spec 8, from `07-menu-*.png` minus "Style"): text size, font,
+/// The settings rows of the menu-bar menu (from `07-menu-*.png` minus "Style"): text size, font,
 /// colour, background, opacity, then the sync offset. Hosted in one `NSMenuItem.view`.
 /// Everything is drawn in SwiftUI (no AppKit-backed controls), so the snapshot renderer can draw it too.
 struct MenuRows: View {

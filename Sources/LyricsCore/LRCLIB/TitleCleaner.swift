@@ -1,6 +1,6 @@
 import Foundation
 
-/// Cleans YouTube-style titles for the second LRCLIB try (spec 4, step 4). Pure.
+/// Cleans YouTube-style titles for the second LRCLIB try. Pure.
 public enum TitleCleaner {
     /// Bracketed tags removed from titles, matched case-insensitively inside `(...)` or `[...]`.
     static let bracketTags = [

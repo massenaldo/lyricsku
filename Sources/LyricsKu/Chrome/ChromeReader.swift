@@ -1,7 +1,7 @@
 import AppKit
 import LyricsCore
 
-/// Polls the YouTube Music tab in Chrome over Apple Events (spec 3).
+/// Polls the YouTube Music tab in Chrome over Apple Events.
 ///
 /// All Apple Events go through one dedicated serial `Thread`. No event is ever sent while Chrome is not
 /// running: the loop checks `runningApplications` right before each scan and read, and while Chrome is

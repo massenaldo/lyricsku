@@ -2,7 +2,7 @@ import AppKit
 import LyricsCore
 import SwiftUI
 
-/// The menu-bar item (spec 8): now playing and the status line; Show lyrics and Lock in place; the
+/// The menu-bar item: now playing and the status line; Show lyrics and Lock in place; the
 /// settings rows; the sync offset; Open Automation settings… (only while denied); Move to default
 /// position; Quit.
 final class StatusMenu: NSObject {

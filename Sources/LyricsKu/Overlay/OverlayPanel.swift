@@ -3,7 +3,7 @@ import Combine
 import LyricsCore
 import SwiftUI
 
-/// The floating, non-activating panel that holds the pill (spec section 7).
+/// The floating, non-activating panel that holds the pill.
 /// It never becomes key or main, so it never takes focus from Chrome.
 final class OverlayPanel: NSPanel {
     /// Room left, right and below the pill: its shadow, and the locked hint under it.

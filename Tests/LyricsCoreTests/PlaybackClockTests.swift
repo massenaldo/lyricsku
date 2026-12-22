@@ -115,7 +115,7 @@ final class PlaybackClockTests: XCTestCase {
         XCTAssertTrue(c.update(snap(pos: 5), at: 2).songChanged)
     }
 
-    // MARK: Song time inside YouTube Music's continuous stream (spec 3.5)
+    // MARK: Song time inside YouTube Music's continuous stream
 
     /// A song that starts at 618.4 s of the stream. The player bar reports floor(song seconds).
     func streamSnap(stream: Double, playing: Bool = true, title: String = "Midnight Signal",
@@ -176,7 +176,7 @@ final class PlaybackClockTests: XCTestCase {
         XCTAssertTrue(c.isReadyForLookup(at: 0))
     }
 
-    /// Real samples from the owner's Mac: the bar's seconds lag the video a little, so raw intervals
+    /// Real samples from a Mac: the bar's seconds lag the video a little, so raw intervals
     /// disagree by ~0.05 s. That must not read as a seek.
     func testLaggingPlayerBarIsNotASeek() {
         let samples: [(Double, Double)] = [

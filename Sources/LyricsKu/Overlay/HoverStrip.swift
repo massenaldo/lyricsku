@@ -18,7 +18,7 @@ struct OverlayActions {
 /// Which chrome shows above the pill.
 enum OverlayChrome: Equatable {
     case none
-    /// Unlocked and hovered (spec 6.5).
+    /// Unlocked and hovered.
     case strip
     /// Locked, hovered with Option held: only Unlock, plus the hint below the pill.
     case unlock
@@ -51,7 +51,7 @@ private struct ChromeBlur: NSViewRepresentable {
     func updateNSView(_ nsView: NSVisualEffectView, context: Context) {}
 }
 
-/// The hover strip (spec 6.5): grip, lock, A−, A+, opacity slider (0–100%, the owner's choice), close. 36 pt high.
+/// The hover strip: grip, lock, A−, A+, opacity slider (0–100%, the user's choice), close. 36 pt high.
 struct HoverStrip: View {
     static let height: CGFloat = 36
     /// Gap between the strip and the pill.
@@ -176,7 +176,7 @@ struct MiniSlider: View {
     }
 }
 
-/// Locked + Option held: the only control (spec section 7).
+/// Locked + Option held: the only control.
 struct UnlockButton: View {
     var action: () -> Void = {}
     var mode: GlassBackground.Mode = .blur

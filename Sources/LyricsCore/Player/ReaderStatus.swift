@@ -1,6 +1,6 @@
 import Foundation
 
-/// What the Chrome reader sees (spec 3.3).
+/// What the Chrome reader sees.
 public enum ReaderStatus: Equatable, Sendable {
     case chromeNotRunning
     case automationDenied
@@ -11,7 +11,7 @@ public enum ReaderStatus: Equatable, Sendable {
     case ad
     case ok(PlayerSnapshot)
 
-    /// The menu's status line (spec 5 copy). For `ok`, T4 shows playing/paused; T7 adds the lyrics state.
+    /// The menu's status line.
     public var menuLine: String {
         switch self {
         case .chromeNotRunning: "Chrome is not running"
@@ -30,7 +30,7 @@ public enum ReaderStatus: Equatable, Sendable {
     }
 }
 
-/// Keeps the last good status for 3 s after a transient error, then reports `noMusicTab` (spec 3.3).
+/// Keeps the last good status for 3 s after a transient error, then reports `noMusicTab`.
 public struct TransientHold: Sendable {
     public static let holdSeconds = 3.0
 

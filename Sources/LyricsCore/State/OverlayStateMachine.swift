@@ -1,6 +1,6 @@
 import Foundation
 
-/// What the overlay shows (spec section 5).
+/// What the overlay shows.
 public enum OverlayState: Equatable, Sendable {
     case hidden
     /// Synced lyrics: the reel.

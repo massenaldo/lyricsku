@@ -1,6 +1,6 @@
 import Foundation
 
-/// What the YouTube Music tab reports (spec 3.4). Page data is untrusted: capped, cleaned, trimmed.
+/// What the YouTube Music tab reports. Page data is untrusted: capped, cleaned, trimmed.
 public struct PlayerSnapshot: Equatable, Sendable {
     public var title: String
     public var artist: String
@@ -10,7 +10,7 @@ public struct PlayerSnapshot: Equatable, Sendable {
     /// Song position in seconds: the player bar's whole seconds when present, else the video time.
     public var position: Double
     /// The video element's time within YouTube Music's continuous stream, when the player bar gave the
-    /// song's own seconds. `PlaybackClock` uses it to make the position precise (spec 3.5).
+    /// song's own seconds. `PlaybackClock` uses it to make the position precise.
     public var streamTime: Double?
     public var isPlaying: Bool
     public var isAd: Bool
@@ -75,7 +75,7 @@ public struct PlayerSnapshot: Equatable, Sendable {
             artist = fromByline.artist
             if album.isEmpty { album = fromByline.album }
         }
-        // The player bar's song time wins over the stream's video time (spec 3.4).
+        // The player bar's song time wins over the stream's video time.
         let songSeconds = raw.spos.flatMap { $0.isFinite && $0 >= 0 ? $0 : nil }
         let songLength = raw.sdur.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
         return .snapshot(PlayerSnapshot(

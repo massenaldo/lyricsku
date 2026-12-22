@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// The pill's glass (spec 6.1): HUD blur, a dark tint at the opacity setting, a thin edge and a soft shadow.
+/// The pill's glass: HUD blur, a dark tint at the opacity setting, a thin edge and a soft shadow.
 struct GlassBackground: View {
     enum Mode {
         /// Live blur of what is behind the window.

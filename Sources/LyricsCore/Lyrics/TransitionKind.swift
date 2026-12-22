@@ -1,6 +1,6 @@
 import Foundation
 
-/// How the reel moves when the current line changes (spec 6.2).
+/// How the reel moves when the current line changes.
 public enum TransitionKind: Equatable, Sendable {
     /// Soft roll: 350 ms, cubic-bezier(0.22, 1, 0.36, 1).
     case roll

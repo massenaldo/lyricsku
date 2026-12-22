@@ -2,7 +2,7 @@ import Carbon
 import Foundation
 import LyricsCore
 
-/// Checks whether LyricsKu may send Apple Events to Chrome, without showing a prompt (spec 3.1 step 2).
+/// Checks whether LyricsKu may send Apple Events to Chrome, without showing a prompt.
 /// Call it only while Chrome is running, from the reader thread (it can block briefly).
 enum AutomationPermission {
     static func check(bundleID: String) -> ChromeErrorClassifier.Permission {

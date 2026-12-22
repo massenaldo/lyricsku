@@ -12,7 +12,7 @@ struct StateStyle {
     var unit: CGFloat { textSize / ReelLayout.baseTextSize }
 }
 
-/// The copy for every state (spec section 5; no "extension" wording).
+/// The copy for every state.
 enum StateCopy {
     static func finding(_ title: String) -> String { "Finding lyrics for \(title)" }
     static let nothingPlaying = "LyricsKu · Nothing playing"

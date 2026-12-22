@@ -52,7 +52,7 @@ final class OverlayPlacementTests: XCTestCase {
         XCTAssertEqual(p.restingAnchor(displayUUID: "A", screenFrame: screen, visibleFrame: visible, pillSize: pill).x, 1212)
     }
 
-    /// TASKS T6: the lift is never written to the saved position.
+    /// The lift is never written to the saved position.
     func testLiftIsNeverSaved() {
         let saved = SavedAnchor(displayUUID: "A", anchorX: 500, anchorY: 150)
         var p = OverlayPosition(saved: saved)
