@@ -14,7 +14,7 @@
 <p align="center">Synced lyrics for YouTube Music in Chrome, in a small pill that floats over every app on your Mac.</p>
 
 <p align="center">
-  <img src="docs/brand/lyricsku-hero.gif" width="720" alt="The LyricsKu pill rolling through the lines of a song, then showing three lines and the control bar when the pointer is over it">
+  <img src="docs/brand/lyricsku-tour.gif" width="800" alt="A tour of LyricsKu: lyrics in time with YouTube Music, hover for three lines and controls, lifting above full-screen subtitles, dragging, staying on top of every app and desktop, and lock with Option to unlock">
 </p>
 
 ## What it does
