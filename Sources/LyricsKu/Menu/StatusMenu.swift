@@ -34,7 +34,7 @@ final class StatusMenu: NSObject {
         super.init()
 
         if let button = statusItem.button {
-            button.image = Self.threeBarsImage()
+            button.image = Self.menuBarImage()
             button.toolTip = "LyricsKu"
         }
 
@@ -148,19 +148,47 @@ final class StatusMenu: NSObject {
         return status.menuLine
     }
 
-    /// Placeholder icon: three bars drawn as a template image, so it follows light/dark mode.
-    static func threeBarsImage() -> NSImage {
-        let size = NSSize(width: 18, height: 18)
-        let image = NSImage(size: size, flipped: false) { _ in
-            NSColor.black.setFill()
-            let bars: [(y: CGFloat, width: CGFloat)] = [(12, 14), (8, 10), (4, 12)]
-            for bar in bars {
-                NSBezierPath(
-                    roundedRect: NSRect(x: 2, y: bar.y, width: bar.width, height: 2),
-                    xRadius: 1,
-                    yRadius: 1
-                ).fill()
+    /// Logo C ("soft roll" note) as a template image, so it follows light/dark mode and the menu-bar tint.
+    /// Drawn in the 64-unit grid of docs/brand/c-curve-menubar-template.svg, cropped to its content.
+    static func menuBarImage() -> NSImage {
+        let crop = NSRect(x: 2, y: 8, width: 60, height: 50)
+        let height: CGFloat = 18
+        let scale = height / crop.height
+        let image = NSImage(size: NSSize(width: crop.width * scale, height: height), flipped: true) { _ in
+            let transform = NSAffineTransform()
+            transform.scale(by: scale)
+            transform.translateX(by: -crop.minX, yBy: -crop.minY)
+            transform.concat()
+
+            func line(_ from: NSPoint, _ to: NSPoint, width: CGFloat, alpha: CGFloat) {
+                let path = NSBezierPath()
+                path.move(to: from)
+                path.line(to: to)
+                path.lineWidth = width
+                path.lineCapStyle = .round
+                NSColor.black.withAlphaComponent(alpha).setStroke()
+                path.stroke()
             }
+
+            let stem = NSBezierPath()
+            stem.move(to: NSPoint(x: 17, y: 46))
+            stem.curve(to: NSPoint(x: 41, y: 13), controlPoint1: NSPoint(x: 22.28, y: 13), controlPoint2: NSPoint(x: 25.64, y: 13))
+            stem.line(to: NSPoint(x: 46, y: 13))
+            stem.lineWidth = 6
+            stem.lineCapStyle = .round
+            NSColor.black.setStroke()
+            stem.stroke()
+
+            line(NSPoint(x: 53, y: 13), NSPoint(x: 57, y: 13), width: 6, alpha: 0.45)
+            line(NSPoint(x: 33, y: 31), NSPoint(x: 57, y: 31), width: 5, alpha: 0.45)
+
+            let head = NSBezierPath(ovalIn: NSRect(x: -9.5, y: -7.5, width: 19, height: 15))
+            let place = AffineTransform(translationByX: 13, byY: 48)
+            var tilt = AffineTransform(rotationByDegrees: -22)
+            tilt.append(place)
+            head.transform(using: tilt)
+            NSColor.black.setFill()
+            head.fill()
             return true
         }
         image.isTemplate = true
