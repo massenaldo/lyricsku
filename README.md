@@ -1,4 +1,26 @@
-# LyricsKu
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/c-curve-banner-dark.svg">
+    <img alt="LyricsKu" src="docs/brand/c-curve-banner-light.svg" width="460">
+  </picture>
+</p>
+
+<p align="center">
+  <a href="https://github.com/massenaldo/lyricsku/releases/latest"><img alt="release" src="https://img.shields.io/github/v/release/massenaldo/lyricsku?color=0A6E5D"></a>
+  <a href="LICENSE"><img alt="license" src="https://img.shields.io/github/license/massenaldo/lyricsku?color=0A6E5D"></a>
+  <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-0A6E5D">
+  <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-0A6E5D">
+  <img alt="Swift 5.10" src="https://img.shields.io/badge/Swift-5.10-0A6E5D">
+  <img alt="last commit" src="https://img.shields.io/github/last-commit/massenaldo/lyricsku?color=0A6E5D">
+</p>
+
+<p align="center">Synced lyrics for YouTube Music in Chrome, in a small pill that floats over every app on your Mac.</p>
+
+<p align="center">
+  <img src="docs/brand/lyricsku-hero.gif" width="720" alt="The LyricsKu pill rolling through the lines of a song, then showing three lines and the control bar when the pointer is over it">
+</p>
+
+## What it does
 
 LyricsKu shows the lyrics of the song playing in **YouTube Music in Chrome** in a small floating pill on
 your Mac. The current line fills in as it is sung, and the lines roll up as the song goes on. It sits
