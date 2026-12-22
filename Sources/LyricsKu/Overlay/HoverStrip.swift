@@ -209,8 +209,9 @@ private struct SyncStepper: View {
             Text(SyncControl.valueCellText(state.offset, pointed: pointingAtValue && enabled))
                 .font(.system(size: 13, weight: isZero ? .medium : .semibold).monospacedDigit())
                 .foregroundStyle(.white.opacity(!enabled ? 0.38 : isZero ? 0.62 : 0.95))
-                .padding(.horizontal, 4)
-                .frame(minWidth: 52, minHeight: 28)
+                .lineLimit(1)
+                .fixedSize()
+                .frame(width: 64, height: 28)
                 .background(
                     RoundedRectangle(cornerRadius: 6, style: .continuous)
                         .fill(Self.mint.opacity(state.highlighted ? 0.18 : 0))
