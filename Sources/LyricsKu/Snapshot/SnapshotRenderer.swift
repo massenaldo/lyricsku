@@ -24,6 +24,7 @@ enum SnapshotRenderer {
         var name: String
         var frame: PillFrame
         var chrome: OverlayChrome = .none
+        var sync = SyncStripState()
     }
 
     static var shots: [Shot] {
@@ -47,6 +48,13 @@ enum SnapshotRenderer {
             frame: PillFrame(lines: lines, currentIndex: 1, currentFill: 0.45, hoverAmount: 1),
             chrome: .strip
         ))
+        let hovered = PillFrame(lines: lines, currentIndex: 1, currentFill: 0.45, hoverAmount: 1)
+        out.append(Shot(name: "strip-offset-saved", frame: hovered, chrome: .strip,
+                        sync: SyncStripState(offset: 0.5, saved: true, highlighted: true)))
+        out.append(Shot(name: "strip-offset-limit", frame: hovered, chrome: .strip,
+                        sync: SyncStripState(offset: OffsetStore.limit)))
+        out.append(Shot(name: "strip-offset-nottimed", frame: hovered, chrome: .strip,
+                        sync: SyncStripState(availability: .needsTimedLyrics)))
         out.append(Shot(
             name: "locked-option",
             frame: PillFrame(lines: lines, currentIndex: 1, currentFill: 0.45),
@@ -114,7 +122,7 @@ enum SnapshotRenderer {
             for background in backgrounds {
                 for shot in shots {
                     let view = OverlayStack(chrome: shot.chrome, opacity: shot.frame.glassOpacity,
-                                            actions: OverlayActions(), mode: .flat) {
+                                            sync: shot.sync, actions: OverlayActions(), mode: .flat) {
                         PillContent(frame: shot.frame, glass: .flat)
                     }
                         .padding(.horizontal, 40)

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- Sync offset buttons in the hover strip.
+
 ## 0.1.1
 
 - New menu-bar icon and app icon (logo C).
