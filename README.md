@@ -1,8 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/c-curve-banner-dark.svg">
-    <img alt="LyricsKu" src="docs/brand/c-curve-banner-light.svg" width="460">
-  </picture>
+  <img alt="LyricsKu" src="docs/brand/lyricsku-banner.png" width="420">
 </p>
 
 <p align="center">
