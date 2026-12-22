@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- New menu-bar icon and app icon (logo C).
+
 ## 0.1.0
 
 The first version.

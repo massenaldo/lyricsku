@@ -41,7 +41,7 @@ It needs a Mac with Apple silicon (M1 or later) and macOS 14 or later.
      xattr -dr com.apple.quarantine /Applications/LyricsKu.app
      ```
 
-LyricsKu has no Dock icon. Look for the three-bars icon in the menu bar.
+LyricsKu has no Dock icon. Look for the LyricsKu note icon in the menu bar.
 
 ## Set up Chrome (once)
 
@@ -86,7 +86,7 @@ They work in any app, and need no extra permission.
 
 ### Menu-bar menu
 
-Click the three-bars icon in the menu bar:
+Click the note icon in the menu bar:
 
 ![Menu settings](docs/screenshots/menu-settings.png)
 

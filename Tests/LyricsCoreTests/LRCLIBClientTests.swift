@@ -22,7 +22,7 @@ final class LRCLIBClientTests: XCTestCase {
             "https://lrclib.net/api/get?track_name=Midnight%20Signal&artist_name=Dummy%20Artist&album_name=Test%20Pattern&duration=200"
         )
         XCTAssertEqual(request.value(forHTTPHeaderField: "User-Agent"),
-                       "LyricsKu/0.1.0 (https://github.com/massenaldo/lyricsku)")
+                       "LyricsKu/0.1.1 (https://github.com/massenaldo/lyricsku)")
         XCTAssertEqual(request.httpMethod, "GET")
         XCTAssertEqual(request.timeoutInterval, 10)
     }

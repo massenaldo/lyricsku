@@ -27,6 +27,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/LyricsKu" "$APP/Contents/MacOS/LyricsKu"
 cp "$PLIST" "$APP/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP/Contents/Info.plist"
+iconutil -c icns "$ROOT/packaging/AppIcon.iconset" -o "$APP/Contents/Resources/AppIcon.icns"
 cp "$ROOT/Sources/LyricsKu/Chrome/snippet.js" "$APP/Contents/Resources/snippet.js"
 
 echo "Architectures: $(lipo -archs "$APP/Contents/MacOS/LyricsKu")"
