@@ -4,7 +4,7 @@ import Foundation
 public enum LyricsKuInfo {
     /// Fallback version, used when no bundle version is available (tests, `swift run`).
     /// Keep in step with `CFBundleShortVersionString` in `packaging/Info.plist`.
-    public static let version = "0.1.1"
+    public static let version = "0.1.2"
 
     public static let projectURL = "https://github.com/massenaldo/lyricsku"
 

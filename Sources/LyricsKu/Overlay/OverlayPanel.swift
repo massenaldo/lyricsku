@@ -10,6 +10,8 @@ final class OverlayPanel: NSPanel {
     static let margin: CGFloat = 32
     /// Room above the hover strip for its shadow.
     static let topMargin: CGFloat = 16
+    /// The narrowest pill area, so the hover strip (about 500 pt) and its shadow always fit.
+    static let minWidth: CGFloat = 540
     /// The strip area above the pill.
     static let chromeArea: CGFloat = HoverStrip.gap + HoverStrip.height
 
@@ -35,7 +37,7 @@ final class OverlayPanel: NSPanel {
     /// the 3-line hover height at the current text size, so it only resizes when the text size changes.
     static func frame(anchor: NSPoint, maxPillWidth: CGFloat, textSize: Double) -> NSRect {
         let pillHeight = ReelLayout.pillHeight(hoverAmount: 1, size: textSize)
-        let width = max(maxPillWidth, 440) + margin * 2
+        let width = max(maxPillWidth, minWidth) + margin * 2
         let height = margin + pillHeight + chromeArea + topMargin
         return NSRect(x: (anchor.x - width / 2).rounded(), y: (anchor.y - margin).rounded(),
                       width: width.rounded(), height: height.rounded())
@@ -66,6 +68,8 @@ final class OverlayController {
     /// The anchor shown now (bottom-centre of the pill), in screen coordinates.
     private(set) var anchor = NSPoint.zero
     private var drag: (mouse: NSPoint, anchor: NSPoint)?
+    /// The hover strip's measured width (it depends on the system font), for the hit area.
+    private var stripWidth: CGFloat = 520
 
     init(model: AppModel) {
         self.model = model
@@ -116,7 +120,10 @@ final class OverlayController {
             close: { [weak self] in self?.model.overlayEnabled = false },
             setOpacity: { [weak self] in self?.model.glassOpacity = $0 },
             dragChanged: { [weak self] in self?.dragChanged() },
-            dragEnded: { [weak self] in self?.dragEnded() }
+            dragEnded: { [weak self] in self?.dragEnded() },
+            adjustSync: { [weak self] in self?.model.adjustOffset(steps: $0, fromStrip: true) },
+            resetSync: { [weak self] in self?.model.resetOffset() },
+            reportWidth: { [weak self] in if $0 > 0 { self?.stripWidth = $0 } }
         )
     }
 
@@ -241,7 +248,7 @@ final class OverlayController {
             height = model.contentSize.height
         }
         let pill = NSRect(x: anchor.x - width / 2, y: anchor.y, width: width, height: height)
-        let chromeWidth: CGFloat = model.isLocked ? 120 : 430
+        let chromeWidth: CGFloat = model.isLocked ? 120 : stripWidth + 8
         let chrome = NSRect(x: anchor.x - chromeWidth / 2, y: pill.maxY + HoverStrip.gap,
                             width: chromeWidth, height: HoverStrip.height)
         return LockController.Areas(pill: pill, chrome: chrome)
@@ -253,6 +260,7 @@ final class OverlayController {
 struct OverlayStack<Pill: View>: View {
     var chrome: OverlayChrome
     var opacity: Double
+    var sync = SyncStripState()
     var actions: OverlayActions
     var mode: GlassBackground.Mode = .blur
     @ViewBuilder var pill: () -> Pill
@@ -261,7 +269,7 @@ struct OverlayStack<Pill: View>: View {
         VStack(spacing: HoverStrip.gap) {
             ZStack {
                 if chrome == .strip {
-                    HoverStrip(opacity: opacity, actions: actions, mode: mode)
+                    HoverStrip(opacity: opacity, sync: sync, actions: actions, mode: mode)
                         .transition(.opacity.combined(with: .offset(y: 6)))
                 } else if chrome == .unlock {
                     UnlockButton(action: actions.unlock, mode: mode)
@@ -290,13 +298,13 @@ private struct PanelRoot: View {
     var body: some View {
         VStack(spacing: 0) {
             Spacer(minLength: 0)
-            OverlayStack(chrome: chrome, opacity: model.glassOpacity, actions: actions) {
+            OverlayStack(chrome: chrome, opacity: model.glassOpacity, sync: syncState, actions: actions) {
                 content
                     .gesture(model.isLocked ? nil : DragGesture(minimumDistance: 3)
                         .onChanged { _ in actions.dragChanged() }
                         .onEnded { _ in actions.dragEnded() })
                     .overlay(alignment: .top) {
-                        if let toast = model.offsetToast {
+                        if let toast = model.offsetToast, chrome != .strip {
                             OffsetToast(text: toast)
                                 .offset(y: -(OffsetToastLayout.gap + 24))
                                 .transition(.opacity)
@@ -329,6 +337,12 @@ private struct PanelRoot: View {
     private var style: StateStyle {
         StateStyle(textSize: model.textSize, background: model.settings.background,
                    glassOpacity: model.glassOpacity)
+    }
+
+    private var syncState: SyncStripState {
+        SyncStripState(offset: model.currentOffset, availability: model.syncAvailability,
+                       saved: model.syncSaved, highlighted: model.syncHighlighted,
+                       reduceMotion: model.reduceMotion)
     }
 
     private var chrome: OverlayChrome {

@@ -35,6 +35,9 @@ final class AppModel: ObservableObject {
     @Published private(set) var offsetToast: String?
     /// The sync offset of the current song, for the menu.
     @Published private(set) var currentOffset: Double = 0
+    /// The strip's "Saved" label and value highlight after a press (timers in core's `SyncControl.Feedback`).
+    @Published private(set) var syncSaved = false
+    @Published private(set) var syncHighlighted = false
 
     @Published var settings: Settings {
         didSet {
@@ -89,6 +92,9 @@ final class AppModel: ObservableObject {
     private var nextDisplayID = 0
     private var deadline: DispatchWorkItem?
     private var toastEnd: DispatchWorkItem?
+    private var syncFeedback = SyncControl.Feedback()
+    private var savedEnd: DispatchWorkItem?
+    private var highlightEnd: DispatchWorkItem?
     private var hoverAnimationEnd: DispatchWorkItem?
     private var lastFast: Bool?
     private var observers: [NSObjectProtocol] = []
@@ -161,10 +167,21 @@ final class AppModel: ObservableObject {
 
     // MARK: Sync offset
 
-    /// ±0.5 s for the current song only, saved at once, with a toast on the overlay for 1.5 s.
-    func adjustOffset(steps: Int) {
+    /// ±0.5 s for the current song only, saved at once. From the menu a toast shows on the overlay for
+    /// 1.5 s; from the strip its "Saved" label confirms instead.
+    func adjustOffset(steps: Int, fromStrip: Bool = false) {
         guard let key = machine.currentSong?.key else { return }
-        guard let value = try? offsets.adjust(by: steps, for: key.id) else {
+        applyOffset(for: key, fromStrip: fromStrip) { try $0.adjust(by: steps, for: key.id) }
+    }
+
+    /// Back to 0.0 s for the current song (the strip's value button).
+    func resetOffset() {
+        guard let key = machine.currentSong?.key else { return }
+        applyOffset(for: key, fromStrip: true) { try $0.set(0, for: key.id) }
+    }
+
+    private func applyOffset(for key: SongKey, fromStrip: Bool, _ change: (OffsetStore) throws -> Double) {
+        guard let value = try? change(offsets) else {
             Log.shared.error("offset save failed")
             return
         }
@@ -174,17 +191,52 @@ final class AppModel: ObservableObject {
             timeline.offset = value
             self.display = Display(id: display.id, songKey: key, timeline: timeline, duration: display.duration)
         }
-        offsetToast = Self.offsetText(value)
-        toastEnd?.cancel()
-        let work = DispatchWorkItem { [weak self] in self?.offsetToast = nil }
-        toastEnd = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: work)
+        if fromStrip {
+            showSyncSaved(value)
+        } else {
+            offsetToast = Self.offsetText(value)
+            toastEnd?.cancel()
+            let work = DispatchWorkItem { [weak self] in self?.offsetToast = nil }
+            toastEnd = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: work)
+        }
+    }
+
+    private func showSyncSaved(_ value: Double) {
+        let now = ProcessInfo.processInfo.systemUptime
+        syncFeedback.press(at: now)
+        setIfChanged(\.syncSaved, true)
+        setIfChanged(\.syncHighlighted, true)
+        savedEnd?.cancel()
+        highlightEnd?.cancel()
+        let saved = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.setIfChanged(\.syncSaved, self.syncFeedback.isSaved(at: ProcessInfo.processInfo.systemUptime))
+        }
+        let highlight = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.setIfChanged(\.syncHighlighted,
+                              self.syncFeedback.isHighlighted(at: ProcessInfo.processInfo.systemUptime))
+        }
+        savedEnd = saved
+        highlightEnd = highlight
+        DispatchQueue.main.asyncAfter(deadline: .now() + SyncControl.Feedback.savedDuration + 0.01, execute: saved)
+        DispatchQueue.main.asyncAfter(deadline: .now() + SyncControl.Feedback.highlightDuration + 0.01,
+                                      execute: highlight)
+        if let app = NSApp {
+            NSAccessibility.post(element: app, notification: .announcementRequested,
+                                 userInfo: [.announcement: SyncControl.announcement(value)])
+        }
     }
 
     var hasSong: Bool { machine.currentSong != nil }
 
+    var syncAvailability: SyncControl.Availability {
+        SyncControl.availability(state: overlayState, hasSong: hasSong)
+    }
+
     static func offsetText(_ seconds: Double) -> String {
-        String(format: "%@%.1f s", seconds < 0 ? "−" : "+", abs(seconds))
+        SyncControl.valueText(seconds)
     }
 
     // MARK: Reader input
