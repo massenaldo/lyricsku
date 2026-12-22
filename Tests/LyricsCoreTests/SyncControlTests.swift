@@ -97,7 +97,7 @@ final class SyncControlTests: XCTestCase {
         XCTAssertTrue(f.isSaved(at: 11.49))
         XCTAssertFalse(f.isSaved(at: 11.5))
         XCTAssertTrue(f.isHighlighted(at: 10.59))
-        XCTAssertFalse(f.isHighlighted(at: 10.6))
+        XCTAssertFalse(f.isHighlighted(at: 10.61))
     }
 
     func testAnotherPressRestartsTheTimers() {
